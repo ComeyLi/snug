@@ -20,11 +20,13 @@ metadata:
 
 **MCP**（11-30 用 tools/list 查的）：`AskLink --mcp`，stdio，要主程序在跑；加进 Claude Code 用 `claude mcp add --scope user --transport stdio asklink -- "/Applications/AskLink.app/Contents/MacOS/AskLink" --mcp`。能发起、断开远程桌面会话，查会话状态，列设备；另有 AI 通道（远端 shell、传文件）。不能选显示器、不能发鼠标键盘触摸、不能截画面。本机连自己连不上（见下）。
 
-**进度（11-30）**：适配器做完、端到端验过，主人同意后合并进 main 并推送（b9eabd7），还没发版；README 三语已加连连控（图标 `remote-asklink.3cf3e6ce.png` 在国内源，camo 取回核对过），GitHub 简介、话题（asklink）已同步。11-30 跑过一轮 workflow 对抗性审查（4 个方向各 1 个 + 1 个核实者，26 条），修了：选不到的屏改按块数和顺序推算（原来集合相减会误报）、回看从一轮中途接上时块数记为不知道、日志回看合成 SystemLog、门禁也查界面名、契约补 perConnection 没人连着不报；同一次连接里停推超过 3 秒会多算块数，定为已知边界。
+**进度（11-30）**：适配器做完、端到端验过，随 2.11.0 发布；README 三语已加连连控（图标 `remote-asklink.3cf3e6ce.png` 在国内源，camo 取回核对过），GitHub 简介、话题（asklink）已同步。11-30 跑过一轮 workflow 对抗性审查（4 个方向各 1 个 + 1 个核实者，26 条），修了：选不到的屏改按块数和顺序推算（原来集合相减会误报）、回看从一轮中途接上时块数记为不知道、日志回看合成 SystemLog、门禁也查界面名、契约补 perConnection 没人连着不报；同一次连接里停推超过 3 秒会多算块数，定为已知边界。
 
 **主人 11-30 拍板**：
 - 手势：触控模式「按住再拖」交给 DirectTouch 成跟手滚动，放弃拖动选择。单指滑真机核对过确实不发（竖屏铺满也不发），是连连控的限制不是我们的取舍
 - 认屏：加 `ScreenDiscovery.perConnection`，照常连入时建屏，提示「重新连接 连连控 以识别新屏幕」，「提前准备虚拟屏」也列它。重连要在断开后 15 秒内（Snug 撤屏前），README 快速上手推荐开「提前准备」
+- **「提前准备虚拟屏」不替人打开**（11-30 主人真机试过后定）：它是通用的热插拔开关，谁要谁开，装了连连控也默认关；靠设置里讲清给谁用——开关下按认屏方式写「CrossDesk、连连控 需开启；UU远程 无需」，「为什么？」里每种方式一行（2.11.0）。别再提议默认打开或另做一键常驻
+- **手机上一直弹「是否允许从 Mac 粘贴」**（11-30 主人测试时遇到，重弄一下就好了）：连连控每隔几秒读 Mac 剪贴板做同步，手机端读到经通用剪贴板来的内容时 iOS 每次都问。和 Snug 无关（Snug 只在手动截图时写剪贴板）；有人报就让他在 iPhone 设置 → 连连控 →「从其他 App 粘贴」选允许。弹窗在手机上这一点是按日志推的，未经主人确认
 
 **实测结论在 `docs/remotes/asklink.md`，工具在 `scripts/dev/lab`（安卓模拟器当控制端，`.android-sdk` 不进 git）。** 这里只记会影响决定、容易记错的：
 - 推流日志和 UU 同一种（ScreenCaptureKit 进程内日志），已抽成共用的 CaptureLog/CaptureStreams/CaptureLogWatcher；连连控一路流同时带画面和声音
