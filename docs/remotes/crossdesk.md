@@ -23,8 +23,8 @@ macOS App bundle 为 `cn.crossdesk.app`，在 App 资源库中排除。
 ## 验证
 
 ```bash
-scripts/snug check
-scripts/snug remote-check crossdesk [小时]
+snug dev check
+snug dev remote-check crossdesk [小时]
 ```
 
 `remote-check crossdesk` 只读，先用手机照常连一次（切到 Snug 的屏）再跑。逐项核对：程序里还有没有那条电源断言（没了即连接检测失效，退出码 1）、此刻查不查得到；日志里认的几句程序里还在不在；回看时段内 CrossDesk 每次开始共享，Snug 有没有记到连入，以及断开到释放断言隔了多久；CrossDesk 最近一次启动认到的屏里有没有此刻在线的 Snug 屏。取证材料写进 `~/Library/Logs/Snug-crossdesk-check/`，每次覆盖。

@@ -11,14 +11,14 @@ metadata:
 11-13 主人定：安装包要有国内源（以后官网也从这里取，GitHub Release 照留）；README 的图片、视频也放这里，用原画质。
 
 **国内源**
-- **摆法**：`https://dl.zephyrxiang.com/snug/`，和 SpeakMore 同一个桶（桶名、地域、凭据名在不进 git 的 `.machine.env`，这份记忆会公开，别写进来）。`v<版本>/` 发过不改；`latest/Snug.dmg`、`latest/update.json`（App 查更新）缓存 5 分钟、只往新版本换；`media/<名>.<指纹>.<后缀>` 放 README 媒体
+- **摆法**：`https://dl.zephyrxiang.com/snug/`，和 SpeakMore 同一个桶（桶名、地域、凭据名在不进 git 的 `.snug/machine.env`，这份记忆会公开，别写进来）。`v<版本>/` 发过不改；`latest/Snug.dmg`、`latest/update.json`（App 查更新）缓存 5 分钟、只往新版本换；`media/<名>.<指纹>.<后缀>` 放 README 媒体
 - **命令**：`ship` 自动传；`mirror <版本>` 补传已公开的版本；`media <文件…>` 传媒体并打出地址。对象带 sha256 元数据，一样就跳过、不一样就拒绝
 - **CDN**：防盗链关着（GitHub 图片代理才取得到）；流量上限和费用跟 SpeakMore 共用
-- **下载量**（主人问了才查）：`scripts/snug stats`，口径和自测判定写在 `scripts/download_stats.py` 开头。国内源日志读 SpeakMore 的缓存：先在 SpeakMore 仓库跑一次它的 stats，`.machine.env` 的 `SPEAKMORE_STATS` 指向那个 `.stats`。报数只报 .dmg（11-19 按全部文件报过一次，多报约三成）
+- **下载量**（主人问了才查）：`snug ops stats`，口径和自测判定写在 `cli/tools/download_stats.py` 开头。国内源日志读 SpeakMore 的缓存：先在 SpeakMore 仓库跑一次它的 stats，`.snug/machine.env` 的 `SPEAKMORE_STATS` 指向那个 `.stats`。报数只报 .dmg（11-19 按全部文件报过一次，多报约三成）
 - **证书**：`dl.zephyrxiang.com` 免费证书 2027-01-12 到期，续期记在 SpeakMore 的记忆里；不换，两个项目的下载一起断
 - 上传用的是主账号密钥，以后可换成只能写 `snug/` 前缀的子账号密钥（未做）
 
-**README**（三种语言一起改，媒体走 `scripts/snug media`，正式 README 只引用国内源地址，图片不进 git）
+**README**（三种语言一起改，媒体走 `snug ops media`，正式 README 只引用国内源地址，图片不进 git）
 - **结构**（11-18 多屏版，11-23 改）：标语统一英文 **Make Your Remote Mac Native on Any Device**（不点名哪家远控）；副标题下单列「已支持的远控」一行，配各家 App 图标（从本机装的 App 取 NSWorkspace 图标、裁透明边、192px，显示宽 40），新接一家就加一个；先「每台设备都是原生体验」（手机 → 平板 → 电脑），再「一台 Mac，所有设备」（「自定义屏幕」+「屏幕列表」），再 App 资源库、对比、安装使用、社区移植、致谢、Star 趋势。叫「屏幕」不叫「虚拟屏」；安卓按「全面支持」写；无显示器的 Mac 主人拍板照写
 - **公告栏**（11-30 主人定）：顶部一张橙红渐变横幅（`notice-banner-zh/en/ja`，白色 megaphone.fill + 标题，不带日期，加公告不用改图；生成脚本没留，照 880×64 圆角 14、#FF7A45→#F5455C 重画）+ 下面「日期｜公告」表格。主人嫌灰色引用块不醒目，GitHub 的 `[!IMPORTANT]` 标题只能是英文也不要。每条一行：日期用不折行连字符（U+2011）写成 **2026‑11‑30**，正文前带小标签（新接远控 🆕、VIP 💎、立场 🤝）；日期取写进 README 那天，严格按时间、最新在上，新加的放最上面
 - 顶部原理图：主人要「像科研流程图那样讲清楚」「简洁但不是简单」，否掉了写实风和图标风。源文件没留；11-23 把连线标注从 UU Remote 改成 Remote desktop，是在原图上抹掉旧字、用 Montserrat 500 30px 重写的（字体比对吻合）

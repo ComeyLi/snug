@@ -1,4 +1,4 @@
-// --check-remote asklink [小时]：连连控兼容自检（scripts/snug remote-check asklink 调）。收集事实交给 AskLinkCheck 判定、打出报告，
+// --check-remote asklink [小时]：连连控兼容自检（snug dev remote-check asklink 调）。收集事实交给 AskLinkCheck 判定、打出报告，
 // 并把原始材料写进 ~/Library/Logs/Snug-asklink-check/（每次覆盖，见 RemoteCheckTools）：连连控的推流日志、上一次远程前后 AskLink 的全部日志、
 // 这段时间的 Snug 日志、哪些程序链接了抓屏框架、此刻的屏。哪项不对直接看材料，不用再一步步复现。
 // 只读：不碰连连控、不碰屏幕。连连控自己的日志在沙盒容器里，读它会弹授权框，不读

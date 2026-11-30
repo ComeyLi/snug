@@ -1,15 +1,15 @@
 # 实验台（雏形）
 
-适配远控时用来取证的工具：拿安卓模拟器当控制端，自动连接、选屏、做手势、截画面；同时录被控 Mac 这边的信号。入口是 `scripts/dev/lab`，产物在 `.build/lab`，安卓 SDK 装在 `.android-sdk`，都不进 git。以后收进 `scripts/snug` 的子命令。
+适配远控时用来取证的工具：拿安卓模拟器当控制端，自动连接、选屏、做手势、截画面；同时录被控 Mac 这边的信号。入口是 `snug dev lab`，产物在 `.snug/lab`，安卓 SDK 装在 `.snug/android-sdk`，都不进 git。
 
 各家远控探测到的结论写在各自的适配说明里（如 [连连控](../../docs/remotes/asklink.md)），这里只讲工具怎么用。
 
 ## 一次性准备
 
 ```bash
-scripts/dev/lab emu setup          # 下载命令行工具、模拟器、Android 15 arm64 镜像（约 3 GB），建 AVD snug-controller
-scripts/dev/lab emu boot --window  # 开窗口，人在里面装远控、登录（键盘已打开）
-scripts/dev/lab emu install <apk>
+snug dev lab emu setup          # 下载命令行工具、模拟器、Android 15 arm64 镜像（约 3 GB），建 AVD snug-controller
+snug dev lab emu boot --window  # 开窗口，人在里面装远控、登录（键盘已打开）
+snug dev lab emu install <apk>
 ```
 
 需要 Java 17 以上。终端要有「辅助功能」或「输入监控」才录得到注入的事件。
@@ -29,12 +29,12 @@ scripts/dev/lab emu install <apk>
 ## 录 Mac 这边
 
 ```bash
-scripts/dev/lab rec start <名> <进程名>   # 如 rec start s1 AskLink
-scripts/dev/lab rec mark <名> <文字>      # 打时间戳记号，事后对时间线
-scripts/dev/lab rec stop <名>
+snug dev lab rec start <名> <进程名>   # 如 rec start s1 AskLink
+snug dev lab rec mark <名> <文字>      # 打时间戳记号，事后对时间线
+snug dev lab rec stop <名>
 ```
 
-`.build/lab/rec/<名>/` 里：
+`.snug/lab/rec/<名>/` 里：
 - `capture.ndjson`：这个进程里 ScreenCaptureKit 的几类日志（列屏、开流、登记输出、开推、停、释放），和 UU、连连控的推流判定读的是同一种
 - `poll.txt`：每 0.5 秒一次的电源断言、它此刻显示着的窗口、在线的显示器
 - `events.txt`：它注入的鼠标事件，时刻到毫秒

@@ -278,7 +278,7 @@ Snug は Mac 自身のウィンドウを表示するため、特定の AI ベン
 
 ```bash
 git clone https://github.com/zephyr4123/snug.git
-cd snug && scripts/snug install
+cd snug && ./snug dev install
 ```
 
 <details>
@@ -333,13 +333,26 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 
 ## 🔧 開発
 
+開発、リリース、運用はコマンドラインツール `snug` ひとつで行います。コマンドはグループ別に整理され、各グループにヘルプがあります。生成されるファイルはすべて `.snug/` にまとめ、バージョン管理には含めません。
+
+```
+snug
+├── dev       ゲート、テスト版、インストール、リモートアプリ互換チェック、実験台
+├── release   パッケージ作成、公証、GitHub と中国ミラーへの公開
+├── ops       README の画像と動画、ダウンロード数
+└── self      snug コマンドの追加と削除
+```
+
 ```bash
-scripts/snug check     # build and run all tests
-scripts/snug install   # build, install, and launch
+./snug self link           # snug コマンドを追加。以後どのディレクトリでも使用可（依存のインストールなし、シェル設定は変更しない）
+snug dev check             # ゲート：アダプター境界と CLI 自己チェックの後、ビルドして全テストを実行
+snug dev install           # ビルド、インストールして起動
+snug dev remote-check uu   # リモートアプリ更新後の互換チェック
+snug release ship          # リリース：ゲート → 公証 → GitHub Release と中国ミラー → 両方を照合
 ```
 
 - 3 層構造：`SnugCore`（純粋なロジック）→ `SnugSystem`（システムインターフェース）→ `Snug`（UI）。UU远程、CrossDesk、AskLink のアダプターは `Sources/Remotes` にあります
-- パッケージング、リリース、起動引数、データの場所：[開発ガイド](docs/development.md)（中国語）
+- 全コマンド、リリース手順、起動引数、データの場所：[開発ガイド](docs/development.md)（中国語）
 - 接続検知、ウィンドウ配置、ジェスチャー変換：[仕組み](docs/how-it-works.md)（中国語）
 
 **他のリモートアプリへの対応**：アーキテクチャは整備済みです。コアは特定のリモートアプリに依存せず、新たに対応するにはそのアプリ用のアダプターを追加するだけです。対応を追加する PR を歓迎します。フォークして独自に対応することもできます：[リモートアプリの追加](docs/remotes/README.md)

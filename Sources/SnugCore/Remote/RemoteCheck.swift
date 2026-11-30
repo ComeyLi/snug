@@ -1,4 +1,4 @@
-// 远控兼容自检的报告（scripts/snug remote-check <名字> → Snug --check-remote <名字>）：远控一更新，把 Snug 依赖它的几处逐项核对。
+// 远控兼容自检的报告（snug dev remote-check <名字> → Snug --check-remote <名字>）：远控一更新，把 Snug 依赖它的几处逐项核对。
 // 各家自己收集事实、逐项判定（UU 见 UUCheck，CrossDesk 见 CrossDeskCheck），条目和报告的写法在这里共用
 import Foundation
 

@@ -1,4 +1,4 @@
-// snug-release：发版时打更新包、写 update.json。只由 scripts/snug 调：
+// snug-release：发版时打更新包、写 update.json。只由 snug release 调：
 //   snug-release pack <应用包> <版本> <目录>   dist：把公证过的 Snug.app 打成 Snug-<版本>.pack 和清单 update-package.json，
 //                                              再照清单拼一遍、核对签名，不过就不交
 //   snug-release feed <版本> <目录>            ship：清单加上各版本的更新日志（取自标签说明），写成 update.json。

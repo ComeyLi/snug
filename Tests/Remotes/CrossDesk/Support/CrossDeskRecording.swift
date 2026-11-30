@@ -4,7 +4,7 @@ import RemoteCrossDesk
 import SnugCore
 
 /// 真机录制的夹具：主人的 iPhone（App Store 版 CrossDesk）连 Mac 实体屏，2026-11-23，
-/// 只听不改地记下带 CROSSDES 记号的鼠标事件（现在的工具是 scripts/dev/lab events --marker CROSSDES）。
+/// 只听不改地记下带 CROSSDES 记号的鼠标事件（现在的工具是 snug dev lab events --marker CROSSDES）。
 /// 一行一个事件：「秒 种类 (x,y) … [ts=CGEvent 时间戳纳秒]」；relative 那份没有 ts，用秒（毫秒精度）
 enum CrossDeskRecording {
     /// 只取整理要看的四种（不按键的移动、左键三种）；右键、滚轮不经过手势层

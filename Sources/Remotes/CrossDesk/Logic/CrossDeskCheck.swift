@@ -1,4 +1,4 @@
-// CrossDesk 兼容自检（scripts/snug remote-check crossdesk → Snug --check-remote crossdesk）：CrossDesk 一更新，把 Snug 依赖它的几处逐项核对。
+// CrossDesk 兼容自检（snug dev remote-check crossdesk → Snug --check-remote crossdesk）：CrossDesk 一更新，把 Snug 依赖它的几处逐项核对。
 // 这里只做判定，事实由系统部分（RemoteCrossDeskSystem 的 CrossDeskCheckRun）收集：CrossDesk 的安装与进程、程序里还有没有 Snug 认的那几句、
 // 此刻的电源断言、一段时间内 CrossDesk 的日志和 Snug 自己的日志。只看、不碰 CrossDesk，所以要先用手机照常连一次（切到 Snug 的屏），再回看
 import Foundation

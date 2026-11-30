@@ -1,4 +1,4 @@
-// --check-remote crossdesk [小时]：CrossDesk 兼容自检（scripts/snug remote-check crossdesk 调）。收集事实交给 CrossDeskCheck 判定、打出报告，
+// --check-remote crossdesk [小时]：CrossDesk 兼容自检（snug dev remote-check crossdesk 调）。收集事实交给 CrossDeskCheck 判定、打出报告，
 // 并把原始材料写进 ~/Library/Logs/Snug-crossdesk-check/（每次覆盖，见 RemoteCheckTools）：这段时间 CrossDesk 和 Snug 的日志、
 // CrossDesk 的程序里找没找到 Snug 认的那几句、此刻的进程与电源断言、此刻的屏。只读：不碰 CrossDesk、不碰屏幕
 import AppKit

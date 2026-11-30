@@ -1,27 +1,18 @@
 .build/
 .swiftpm/
-*.app
 .DS_Store
-build/
-dist/
+
+# snug 命令行生成的东西：测试版 App、安装包、本机配置、Python 环境、实验台和安卓 SDK（摆法见 cli/lib/common.zsh）
+/.snug/
 
 # Claude Code 本机设置（里面的自动记忆目录是本机绝对路径）
 .claude/settings.local.json
 
-# 本机配置（签名证书、公证档案、发版账号），样板见 .machine.env.example
-.machine.env
-
 # Playwright MCP 的截图与页面快照（浏览器预览时生成）
 .playwright-mcp/
-
-# scripts/snug 传国内源用的 Python 环境（依赖见 scripts/cos-requirements.txt）
-.venv/
 
 # 演示录制的工作区（原始录像、抽帧分析、录制脚本、内容生产说明），只留本机，绝不提交
 /footage/
 
 # 原型用的苹果图标和 SF Symbols，本地导出（design/prototype/export-assets.swift），不随仓库分发
 design/prototype/assets/
-
-# 安卓模拟器（连连控自动化测试的控制端），本机工具，不进 git
-/.android-sdk/

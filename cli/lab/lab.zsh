@@ -1,17 +1,33 @@
-#!/bin/zsh
-# 适配远控用的实验台（雏形）：拿安卓模拟器当控制端、录被控 Mac 这边的信号、调远控的 MCP。
-# 用法和探测到的结论见 scripts/dev/README.md。产物都在 .build/lab（不进 git），安卓 SDK 在 .android-sdk（不进 git）
-set -euo pipefail
+# snug dev lab：适配远控用的实验台（雏形）。拿安卓模拟器当控制端、录被控 Mac 这边的信号、调远控的 MCP。
+# 用法和探测到的结论见 cli/lab/README.md。产物在 .snug/lab，安卓 SDK 在 .snug/android-sdk（都不进 git）。
+# 小工具（tools/ 下）按需编译：源文件比可执行文件新才重编
 
-ROOT=${0:A:h:h:h}
-LAB=$ROOT/.build/lab
-TOOLS=${0:A:h}/tools
-SDK=$ROOT/.android-sdk
-AVD=snug-controller
-AVD_IMAGE="system-images;android-35;google_apis;arm64-v8a"
-CMDLINE_TOOLS=https://dl.google.com/android/repository/commandlinetools-mac-15641748_latest.zip
+# 用绝对路径：rec 里的后台循环、pkill 的匹配串都带着它们
+typeset -gr LAB=$PWD/$SNUG_DIR/lab
+typeset -gr LAB_TOOLS=$PWD/$CLI/lab/tools
+typeset -gr SDK=$PWD/$SNUG_DIR/android-sdk
+typeset -gr AVD=snug-controller
+typeset -gr AVD_IMAGE="system-images;android-35;google_apis;arm64-v8a"
+typeset -gr CMDLINE_TOOLS=https://dl.google.com/android/repository/commandlinetools-mac-15641748_latest.zip
 
-die() { print -u2 -- "❌ $*"; exit 1; }
+lab_usage() {
+  cat <<'USAGE'
+snug dev lab：实验台（用法和各家远控探测到的结论见 cli/lab/README.md）
+
+  emu setup                    下载命令行工具、模拟器、Android 15 arm64 镜像，建 AVD snug-controller（一次性）
+  emu boot [--window] | stop   开机（默认无窗口，切到 adb root）/ 关机
+  emu shot <名>                截图，打印缩略图路径
+  emu tap|long|swipe|key …     单指点按、长按、滑动、按键（坐标用 360×800 截图里的）
+  emu touch <手指数> …         多点触控、按住后再移动
+  emu install <apk>            装远控的安卓包
+  emu open <包名/活动>         打开 App
+  rec start <名> <进程名>      录被控 Mac 这边：推流日志、电源断言 / 窗口 / 显示器、注入的鼠标事件
+  rec mark <名> <文字>         打时间戳记号，事后对时间线
+  rec stop <名>                停止录制，列出录到的文件
+  events …、screens …          单独录注入的鼠标事件、列显示器和窗口
+  mcp <工具> ['{参数}'] …      在同一个桥进程里按顺序调远控的 MCP（默认连连控，LAB_MCP 换命令）
+USAGE
+}
 
 android_env() {
   # java_home -v 17+ 找不到合适的版本时会退回别的 JDK、照样返回成功，所以按 java -version 实际的主版本号判
@@ -24,10 +40,9 @@ android_env() {
   export PATH=$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$SDK/emulator:$PATH
 }
 
-# 小工具按需编译：源文件比可执行文件新才重编
 tool() {
   local name=$1; shift
-  local bin=$LAB/bin/$name src=$TOOLS/$name.swift
+  local bin=$LAB/bin/$name src=$LAB_TOOLS/$name.swift
   mkdir -p $LAB/bin
   [[ -x $bin && $bin -nt $src ]] || swiftc -O $src -o $bin
   $bin "$@"
@@ -36,7 +51,7 @@ tool() {
 # 模拟器坐标一律用 360×800 截图里的，×3 即 1080×2400
 px() { print $(( $1 * 3 )); }
 
-cmd_emu() {
+lab_emu() {
   android_env
   local sub=${1:-}; shift || true
   case $sub in
@@ -54,7 +69,7 @@ cmd_emu() {
         # 默认不收电脑键盘，登录时打不了字
         sed -i '' 's/^hw.keyboard *=.*/hw.keyboard = yes/' $ANDROID_AVD_HOME/$AVD.avd/config.ini
       fi
-      print "✅ 模拟器就绪：scripts/dev/lab emu boot" ;;
+      print "✅ 模拟器就绪：snug dev lab emu boot" ;;
     boot)
       # --window：要人在模拟器里操作（登录）时开窗口；平时不开，少占 WindowServer
       local window=(-no-window); [[ ${1:-} == --window ]] && window=()
@@ -67,7 +82,7 @@ cmd_emu() {
       print "✅ 模拟器已开机（$( [[ -z $window ]] && print 有窗口 || print 无窗口 )）" ;;
     stop) adb emu kill >/dev/null 2>&1 || true; print "已关" ;;
     shot)
-      local name=${1:?用法：emu shot <名>}; mkdir -p $LAB/shots
+      local name=${1:?用法：snug dev lab emu shot <名>}; mkdir -p $LAB/shots
       adb exec-out screencap -p > $LAB/shots/$name.png
       sips -Z 800 $LAB/shots/$name.png --out $LAB/shots/${name}s.png >/dev/null
       print $LAB/shots/${name}s.png ;;
@@ -77,18 +92,19 @@ cmd_emu() {
     key) adb shell input keyevent $1 ;;
     touch)
       # 多点触控：touch <手指数> x1 y1 x2 y2 <秒> [按住秒数]，各指横向错开 60，约 60 帧每秒
-      python3 -I $TOOLS/touch.py "$@" > $LAB/touch.sh
+      mkdir -p $LAB
+      python3 -I $LAB_TOOLS/touch.py "$@" > $LAB/touch.sh
       adb push $LAB/touch.sh /data/local/tmp/lab-touch.sh >/dev/null 2>&1
       adb shell sh /data/local/tmp/lab-touch.sh ;;
-    install) adb install -r -g ${1:?用法：emu install <apk>} ;;
-    open) adb shell am start -W -n ${1:?用法：emu open <包名/活动>} >/dev/null ;;
-    *) die "emu setup|boot [--window]|stop|shot|tap|swipe|long|key|touch|install|open" ;;
+    install) adb install -r -g "$(caller_path "${1:?用法：snug dev lab emu install <apk>}")" ;;
+    open) adb shell am start -W -n ${1:?用法：snug dev lab emu open <包名/活动>} >/dev/null ;;
+    *) die "snug dev lab emu setup|boot [--window]|stop|shot|tap|swipe|long|key|touch|install|open" ;;
   esac
 }
 
 # 录被控 Mac 这边：远控进程里 ScreenCaptureKit 的几类日志（ndjson）、每 0.5 秒的电源断言 / 它的窗口 / 显示器、它注入的鼠标事件
-cmd_rec() {
-  local sub=${1:-} name=${2:?用法：rec start <名> <进程可执行文件名> / rec stop <名>}
+lab_rec() {
+  local sub=${1:-} name=${2:?用法：snug dev lab rec start <名> <进程可执行文件名> / rec stop <名>}
   local dir=$LAB/rec/$name
   case $sub in
     start)
@@ -115,15 +131,18 @@ cmd_rec() {
       pkill -f "$LAB/bin/events --pid $(<$dir/pid)" || true
       wc -l $dir/* ;;
     mark) zmodload zsh/datetime; print "$(strftime %H:%M:%S $EPOCHSECONDS).${${EPOCHREALTIME#*.}[1,3]} ${*:3}" >> $dir/marks.txt ;;
-    *) die "rec start|stop|mark <名> …" ;;
+    *) die "snug dev lab rec start|stop|mark <名> …" ;;
   esac
 }
 
-case ${1:-} in
-  emu) shift; cmd_emu "$@" ;;
-  rec) shift; cmd_rec "$@" ;;
-  events) shift; tool events "$@" ;;
-  screens) shift; tool screens "$@" ;;
-  mcp) shift; python3 -I $TOOLS/mcp.py "$@" ;;
-  *) print "scripts/dev/lab emu|rec|events|screens|mcp …（见 scripts/dev/README.md）"; exit 1 ;;
-esac
+lab_main() {
+  case "${1:-help}" in
+    emu) shift; lab_emu "$@" ;;
+    rec) shift; lab_rec "$@" ;;
+    events) shift; tool events "$@" ;;
+    screens) shift; tool screens "$@" ;;
+    mcp) shift; python3 -I $LAB_TOOLS/mcp.py "$@" ;;
+    help|-h|--help) lab_usage ;;
+    *) lab_usage >&2; die "不认识的命令：snug dev lab $1" ;;
+  esac
+}
