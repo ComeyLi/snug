@@ -88,13 +88,13 @@ Remote desktop apps scale the entire desktop to fit the controlling device, leav
 
 ### Native Gestures
 
-UU Remote's mobile client follows trackpad gesture conventions. On phone and tablet screens, Snug remaps them to touchscreen conventions.
+Remote desktop mobile clients mostly follow trackpad gesture conventions. On phone and tablet screens, Snug remaps them to touchscreen conventions.
 
-| Touch | UU Remote alone | Snug |
-| :--- | :--- | :--- |
-| One-finger swipe | Mouse drag, prone to accidental text selection | Scrolling, with momentum |
-| Long-press, then drag | Mouse drag | Text selection |
-| Long-press, then release | Regular click | Context menu |
+| Touch | UU Remote alone | Snug · UU Remote, CrossDesk | Snug · AskLink |
+| :--- | :--- | :--- | :--- |
+| One-finger swipe | Mouse drag, prone to accidental text selection | Scrolling, with momentum | Unavailable: AskLink uses it to pan its view |
+| Long-press, then drag | Mouse drag | Text selection | Scrolling, with momentum |
+| Long-press, then release | Regular click | Context menu | Context menu (hold for about 1 second) |
 
 <p align="center"><img src="https://dl.zephyrxiang.com/snug/media/phone-demo.2cee4e81.webp" width="30%" alt="Live demo: opening a window, typing commands on the pop-up keyboard, resuming a session, one-finger scrolling, returning to the list"> <img src="https://dl.zephyrxiang.com/snug/media/phone-context-menu.997dd70f.png" width="30%" alt="Long-press context menu"><br><sub>One-finger scrolling · Long-press context menu</sub></p>
 
