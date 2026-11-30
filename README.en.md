@@ -10,7 +10,7 @@
 
 Display and touch enhancements for remote Macs<br>A dedicated screen for every device · Native touch gestures · App Library
 
-<p>Works with<br><a href="https://uuyc.163.com/"><img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="40" align="absmiddle" alt=""> <b>UU Remote</b></a>&emsp;&emsp;<a href="https://github.com/kunkundi/crossdesk"><img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="40" align="absmiddle" alt=""> <b>CrossDesk</b></a>&emsp;&emsp;<a href="https://github.com/skyvense/snug-sunlogin"><img src="https://dl.zephyrxiang.com/snug/media/remote-sunlogin.2d91a469.png" width="40" align="absmiddle" alt=""> <b>Sunlogin</b></a></p>
+<p>Works with<br><a href="https://uuyc.163.com/"><img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="40" align="absmiddle" alt=""> <b>UU Remote</b></a>&emsp;&emsp;<a href="https://github.com/kunkundi/crossdesk"><img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="40" align="absmiddle" alt=""> <b>CrossDesk</b></a>&emsp;&emsp;<a href="https://www.asklink.com"><img src="https://dl.zephyrxiang.com/snug/media/remote-asklink.3cf3e6ce.png" width="40" align="absmiddle" alt=""> <b>AskLink</b></a>&emsp;&emsp;<a href="https://github.com/skyvense/snug-sunlogin"><img src="https://dl.zephyrxiang.com/snug/media/remote-sunlogin.2d91a469.png" width="40" align="absmiddle" alt=""> <b>Sunlogin</b></a></p>
 
 [![Latest release](https://img.shields.io/github/v/release/zephyr4123/snug?label=release&color=blue)](https://github.com/zephyr4123/snug/releases/latest) ![Apple Silicon · Intel](https://img.shields.io/badge/Apple%20Silicon%20%C2%B7%20Intel-Universal-success) ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue) ![Notarized](https://img.shields.io/badge/Apple-Notarized-black?logo=apple) [![License MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
@@ -25,6 +25,8 @@ Display and touch enhancements for remote Macs<br>A dedicated screen for every d
 
 > [!IMPORTANT]
 > **New: Sunlogin**: [Snug for Sunlogin](https://github.com/skyvense/snug-sunlogin), the official port by Sunlogin, is now available for macOS and Windows hosts. It is developed and maintained independently by Sunlogin; download it and report issues in that repository (see [Community Ports](#-community-ports)). Our sincere thanks to Sunlogin for the port.
+>
+> **New: AskLink**: [AskLink](https://www.asklink.com) (连连控) is now supported, with the same screens and App Library as UU Remote. AskLink uses a one-finger drag to pan its view, so scrolling becomes hold, then drag; see [Native Gestures](#native-gestures). First-time setup: [Quick Start](#-quick-start).
 >
 > **New: CrossDesk**: [CrossDesk](https://github.com/kunkundi/crossdesk), a free and open-source remote desktop app, is now supported, with the same screens, native gestures, and App Library as UU Remote. First-time setup: [Quick Start](#-quick-start).
 >
@@ -47,7 +49,7 @@ Display and touch enhancements for remote Macs<br>A dedicated screen for every d
 | **China mirror** | Tencent Cloud CDN; recommended in mainland China | [Snug.dmg](https://dl.zephyrxiang.com/snug/latest/Snug.dmg) |
 | **GitHub Releases** | Release notes, checksums, and previous versions | [Go to Releases](https://github.com/zephyr4123/snug/releases/latest) |
 
-Identical packages from both sources. Snug runs only on the Mac being controlled; the controlling device, an Android phone, iPhone, tablet, or computer, needs only UU Remote or CrossDesk, with no Snug app to install.
+Identical packages from both sources. Snug runs only on the Mac being controlled; the controlling device, an Android phone, iPhone, tablet, or computer, needs only UU Remote, CrossDesk, or AskLink, with no Snug app to install.
 
 > Sunlogin users: see the official port [Snug for Sunlogin](https://github.com/skyvense/snug-sunlogin), available for macOS and Windows.
 >
@@ -57,17 +59,18 @@ Identical packages from both sources. Snug runs only on the Mac being controlled
 
 Follow the column for your remote desktop app; after the first setup, just connect as usual.
 
-| Step | <img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="20" align="absmiddle" alt=""> UU Remote | <img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="20" align="absmiddle" alt=""> CrossDesk |
-| :--- | :--- | :--- |
-| 1. Remote app | Install [UU Remote](https://uuyc.163.com/) on the Mac and the phone | Install [CrossDesk](https://github.com/kunkundi/crossdesk) on the Mac and the phone |
-| 2. Snug | Install and open Snug on the Mac; grant Accessibility permission as the welcome screen guides | Same |
-| 3. Screens | Nothing to do; created on connection | Turn on 「提前准备虚拟屏」 (Prepare virtual screens in advance) on the Screens page of Settings, which brings the screens online; then quit and reopen CrossDesk on the Mac |
-| 4. Phone | Nothing to do | Set the mouse mode to absolute (relative by default) |
-| 5. Connect | Connect to the Mac and choose "Snug 手机屏" in the screen list | Connect to the Mac and choose "Snug 手机屏" from the displays in the floating menu |
-| 6. Use | The phone screen shows the App Library; tap an app or window to fill the screen | Same |
+| Step | <img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="20" align="absmiddle" alt=""> UU Remote | <img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="20" align="absmiddle" alt=""> CrossDesk | <img src="https://dl.zephyrxiang.com/snug/media/remote-asklink.3cf3e6ce.png" width="20" align="absmiddle" alt=""> AskLink |
+| :--- | :--- | :--- | :--- |
+| 1. Remote app | Install [UU Remote](https://uuyc.163.com/) on the Mac and the phone | Install [CrossDesk](https://github.com/kunkundi/crossdesk) on the Mac and the phone | Install [AskLink](https://www.asklink.com) on the Mac and the phone |
+| 2. Snug | Install and open Snug on the Mac; grant Accessibility permission as the welcome screen guides | Same | Same |
+| 3. Screens | Nothing to do; created on connection | Turn on 「提前准备虚拟屏」 (Prepare virtual screens in advance) on the Screens page of Settings, which brings the screens online; then quit and reopen CrossDesk on the Mac | Turn on 「提前准备虚拟屏」 (Prepare virtual screens in advance) on the Screens page of Settings, which brings the screens online |
+| 4. Phone | Nothing to do | Set the mouse mode to absolute (relative by default) | After each connection, set the input mode to touch (cursor by default) |
+| 5. Connect | Connect to the Mac and choose "Snug 手机屏" in the screen list | Connect to the Mac and choose "Snug 手机屏" from the displays in the floating menu | Connect to the Mac, switch displays in the control panel, and choose the last one (the list shows no screen names) |
+| 6. Use | The phone screen shows the App Library; tap an app or window to fill the screen | Same | Same |
 
 - **Tablet, computer, or landscape phone**: add the screen on the Screens page of Settings first, then choose it after connecting
 - **When to restart CrossDesk again**: only when the menu bar shows 「重启 CrossDesk 以识别新屏幕」 (restart CrossDesk to detect new screens), such as after adding a screen, or when CrossDesk starts before Snug after the Mac restarts
+- **AskLink without 「提前准备虚拟屏」**: Snug creates its screen after the connection is made, so this connection's display list leaves it out, and the menu bar shows 「重新连接 连连控 以识别新屏幕」 (reconnect AskLink to detect new screens); reconnect within 15 seconds of disconnecting to choose it
 - More in [Usage](#-usage); CrossDesk details in the [CrossDesk guide](docs/remotes/crossdesk.md) (in Chinese)
 
 ## ✨ Native on Every Device
@@ -98,6 +101,7 @@ UU Remote's mobile client follows trackpad gesture conventions. On phone and tab
 
 - Limited to phone and tablet screens; other displays and the Mac's own trackpad and mouse are unaffected
 - **CrossDesk**: absolute mouse mode required on the phone; in relative mouse mode, a one-finger drag only moves the pointer and Snug does not translate it
+- **AskLink**: touch input mode required on the phone. AskLink uses a one-finger drag to pan its view and sends nothing to the Mac; scroll by holding for about half a second, then dragging, which follows the finger and keeps momentum the same way; hold for about 1 second to right-click; drag-selecting text is unavailable
 
 ### Tablet: Full Screen · Native Gestures
 
@@ -176,7 +180,7 @@ All screens managed on the Screens page of Settings; the screen in use selected 
 
 ### Set as Main Display
 
-Optional, off by default; at the bottom of the Screens page in Settings. The chosen screen stays in place as the Mac's main display, and UU Remote lands on it with every connection, along with the menu bar, the Dock, and the windows from the original main display.
+Optional, off by default; at the bottom of the Screens page in Settings. The chosen screen stays in place as the Mac's main display, and UU Remote and AskLink land on it with every connection, along with the menu bar, the Dock, and the windows from the original main display.
 
 - **Why it stays**: UU Remote picks the main display at the moment a connection is made and does not follow later changes. Snug uses no UU Remote interface and can detect a connection only from the windows and stream logs UU Remote leaves on the Mac, by which time the picture is already streaming. The chosen screen must therefore exist and be the main display before the connection, the only approach available under these conditions
 - **Trade-offs**: the Dock, new windows, system alerts, and the lock-screen login prompt all appear on this screen, invisible at the Mac itself; when the Mac locks during a session, it can be unlocked from the controlling device. Intended for Macs without a display or used mainly remotely; confirmation required before enabling
@@ -208,7 +212,7 @@ The home page of phone and tablet screens (「App 资源库」), for managing th
 | Close a window | Tap the close button next to the window, then tap again to confirm |
 | Quit an app | Tap "Quit" on the app's card, then tap again to confirm; force quit available after 10 seconds |
 | Save unsaved changes | The save prompt on closing or quitting appears on the current screen, answerable from the mobile device |
-| Exit this screen | Tap "Exit This Screen" at the top right and confirm: windows returned, screen removed for the rest of the session, restored next session (reconnecting within 15 seconds counts as the same session). During a CrossDesk session, windows are returned and the screen stays; switch displays in CrossDesk |
+| Exit this screen | Tap "Exit This Screen" at the top right and confirm: windows returned, screen removed for the rest of the session, restored next session (reconnecting within 15 seconds counts as the same session). During a CrossDesk session, windows are returned and the screen stays; switch displays in CrossDesk. During an AskLink session, the view freezes after exiting; switch displays in the control panel |
 | Cancel main display | On the screen set as main, tap "Cancel Main" at the top right and confirm: the main display returns to the Mac, and this screen is removed when the session ends |
 
 ### Works Like an iPhone
@@ -254,7 +258,7 @@ Available on phone and tablet screens. With Screenshot (「截图」) turned on 
 
 ## 📦 Installation
 
-> **Requirements**: macOS 14 or later on the Mac being controlled; [UU Remote](https://uuyc.163.com/) or [CrossDesk](https://github.com/kunkundi/crossdesk) on both devices; for Sunlogin, see [Snug for Sunlogin](https://github.com/skyvense/snug-sunlogin).
+> **Requirements**: macOS 14 or later on the Mac being controlled; [UU Remote](https://uuyc.163.com/), [CrossDesk](https://github.com/kunkundi/crossdesk), or [AskLink](https://www.asklink.com) on both devices; for Sunlogin, see [Snug for Sunlogin](https://github.com/skyvense/snug-sunlogin).
 
 **Download and install (recommended)**
 
@@ -315,11 +319,13 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 | :--- | :--- |
 | Relies on undocumented macOS APIs | May break after a major macOS update |
 | UU Remote allows only one controlling device at a time | Screens used in turn; simultaneous sessions from several devices not supported |
-| UU Remote starts every connection on the main display | One manual selection in the screen list; with "Set as main display", every connection lands on that screen; see [Set as Main Display](#set-as-main-display) |
+| UU Remote and AskLink start every connection on the main display | One manual selection in the screen list; with "Set as main display", every connection lands on that screen; see [Set as Main Display](#set-as-main-display) |
 | UU Remote on a Mac lists at most 5 screens | The Mac's own displays included; when controlling from a Mac, switch off unused Snug screens first |
 | CrossDesk detects displays only at launch | 「提前准备虚拟屏」 (Prepare virtual screens in advance) required, keeping screens in place; restart CrossDesk after adding a screen. Exiting a screen during a session returns its windows and keeps the screen |
+| AskLink detects displays only when connecting | A screen created after connecting can be chosen only after reconnecting (within 15 seconds of disconnecting); with 「提前准备虚拟屏」, it can be chosen right on connection |
+| AskLink sends no one-finger drag to the Mac | In touch mode, a one-finger drag pans the view; scroll by holding, then dragging; drag-selecting text is unavailable |
 | No automatic portrait–landscape rotation | One screen per orientation, switched in the remote desktop app when rotating |
-| Not an official product | Unaffiliated with UU Remote, CrossDesk, or their developers; their updates may affect some features |
+| Not an official product | Unaffiliated with UU Remote, CrossDesk, AskLink, or their developers; their updates may affect some features |
 | A Snug screen may occasionally remain after a session | Occurs when the system log misses the end of the stream, with the menu bar still showing the session as active (「远程中」); switch off the active screens in Settings to restore |
 | VS Code and Cursor may keep the enlarged text size after a window is closed on the mobile device with a shortcut or menu | If the text appears too large after the session, press ⌘- to restore it (the number of steps is shown on screen at closing); unaffected when closing via the window's own close button with gestures on, or from the App Library |
 | No return to the original screen on a Mac without a display | macOS provides a default screen only when no display is connected, and removes it once a Snug screen appears; exit the screen from the top right of the App Library, or switch it off in Settings, to restore the original screen; during a CrossDesk session, exiting returns windows and keeps the screen |
@@ -333,7 +339,7 @@ scripts/snug check     # build and run all tests
 scripts/snug install   # build, install, and launch
 ```
 
-- Three layers: `SnugCore` (pure logic) → `SnugSystem` (system interfaces) → `Snug` (UI); the adapters for UU Remote and CrossDesk live in `Sources/Remotes`
+- Three layers: `SnugCore` (pure logic) → `SnugSystem` (system interfaces) → `Snug` (UI); the adapters for UU Remote, CrossDesk, and AskLink live in `Sources/Remotes`
 - Packaging, releases, launch arguments, and data locations: [Development guide](docs/development.md) (in Chinese)
 - Connection detection, window placement, and gesture translation: [How It Works](docs/how-it-works.md) (in Chinese)
 

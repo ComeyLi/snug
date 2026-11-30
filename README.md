@@ -10,7 +10,7 @@
 
 远程 Mac 的显示与触控增强<br>每台设备专属屏幕 · 原生触屏手势 · App 资源库
 
-<p>已支持的远控<br><a href="https://uuyc.163.com/"><img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="40" align="absmiddle" alt=""> <b>UU远程</b></a>&emsp;&emsp;<a href="https://github.com/kunkundi/crossdesk"><img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="40" align="absmiddle" alt=""> <b>CrossDesk</b></a>&emsp;&emsp;<a href="https://github.com/skyvense/snug-sunlogin"><img src="https://dl.zephyrxiang.com/snug/media/remote-sunlogin.2d91a469.png" width="40" align="absmiddle" alt=""> <b>向日葵</b></a></p>
+<p>已支持的远控<br><a href="https://uuyc.163.com/"><img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="40" align="absmiddle" alt=""> <b>UU远程</b></a>&emsp;&emsp;<a href="https://github.com/kunkundi/crossdesk"><img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="40" align="absmiddle" alt=""> <b>CrossDesk</b></a>&emsp;&emsp;<a href="https://www.asklink.com"><img src="https://dl.zephyrxiang.com/snug/media/remote-asklink.3cf3e6ce.png" width="40" align="absmiddle" alt=""> <b>连连控</b></a>&emsp;&emsp;<a href="https://github.com/skyvense/snug-sunlogin"><img src="https://dl.zephyrxiang.com/snug/media/remote-sunlogin.2d91a469.png" width="40" align="absmiddle" alt=""> <b>向日葵</b></a></p>
 
 [![最新版本](https://img.shields.io/github/v/release/zephyr4123/snug?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=blue)](https://github.com/zephyr4123/snug/releases/latest) ![Apple Silicon · Intel](https://img.shields.io/badge/Apple%20Silicon%20%C2%B7%20Intel-%E9%80%9A%E7%94%A8-success) ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue) ![已公证](https://img.shields.io/badge/Apple-%E5%B7%B2%E5%85%AC%E8%AF%81-black?logo=apple) [![许可证 MIT](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-green)](LICENSE)
 
@@ -25,6 +25,8 @@
 
 > [!IMPORTANT]
 > **新增向日葵**：向日葵官方适配的 [Snug · 向日葵版](https://github.com/skyvense/snug-sunlogin) 已发布，支持 macOS 与 Windows 被控端；由向日葵官方独立开发与维护，下载与反馈请至该仓库，参见[社区移植](#-社区移植)。谨此感谢向日葵官方的适配。
+>
+> **新增连连控**：已支持 [连连控](https://www.asklink.com)，屏幕与 App 资源库同 UU远程；连连控的单指滑用于平移画面，滚动改为按住再拖，参见[原生手势](#原生手势)；首次使用参见[快速上手](#-快速上手)。
 >
 > **新增 CrossDesk**：已支持免费、开源的远控软件 [CrossDesk](https://github.com/kunkundi/crossdesk)，屏幕、原生手势与 App 资源库同 UU远程；首次使用参见[快速上手](#-快速上手)。
 >
@@ -47,7 +49,7 @@
 | **国内源** | 腾讯云 CDN 加速，中国大陆推荐 | [Snug.dmg](https://dl.zephyrxiang.com/snug/latest/Snug.dmg) |
 | **GitHub Releases** | 附更新说明、校验文件与历史版本 | [前往下载](https://github.com/zephyr4123/snug/releases/latest) |
 
-两个渠道的安装包完全相同。Snug 仅需安装于被控 Mac；控制端使用 UU远程 或 CrossDesk。
+两个渠道的安装包完全相同。Snug 仅需安装于被控 Mac；控制端使用 UU远程、CrossDesk 或连连控。
 
 > 使用向日葵：参见官方适配的 [Snug · 向日葵版](https://github.com/skyvense/snug-sunlogin)，支持 macOS 与 Windows。
 >
@@ -57,17 +59,18 @@
 
 按所用远控操作；首次设置后，日常直接连接即可。
 
-| 步骤 | <img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="20" align="absmiddle" alt=""> UU远程 | <img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="20" align="absmiddle" alt=""> CrossDesk |
-| :--- | :--- | :--- |
-| 1. 远控 | Mac 与手机均安装 [UU远程](https://uuyc.163.com/) | Mac 与手机均安装 [CrossDesk](https://github.com/kunkundi/crossdesk) |
-| 2. Snug | 在 Mac 上安装并打开 Snug，按欢迎页授予辅助功能权限 | 同左 |
-| 3. 屏幕 | 无需操作，连接后自动建立 | 在设置「屏幕」页开启「提前准备虚拟屏」，屏幕随即上线；再退出并重新打开 Mac 上的 CrossDesk |
-| 4. 手机 | 无需操作 | 鼠标模式选「绝对鼠标」（默认为「相对鼠标」） |
-| 5. 连接 | 连接 Mac，在屏幕列表中选择「Snug 手机屏」 | 连接 Mac，在悬浮菜单的「显示器」中选择「Snug 手机屏」 |
-| 6. 使用 | 手机屏显示 App 资源库，轻点 App 或窗口即铺满全屏 | 同左 |
+| 步骤 | <img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="20" align="absmiddle" alt=""> UU远程 | <img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="20" align="absmiddle" alt=""> CrossDesk | <img src="https://dl.zephyrxiang.com/snug/media/remote-asklink.3cf3e6ce.png" width="20" align="absmiddle" alt=""> 连连控 |
+| :--- | :--- | :--- | :--- |
+| 1. 远控 | Mac 与手机均安装 [UU远程](https://uuyc.163.com/) | Mac 与手机均安装 [CrossDesk](https://github.com/kunkundi/crossdesk) | Mac 与手机均安装 [连连控](https://www.asklink.com) |
+| 2. Snug | 在 Mac 上安装并打开 Snug，按欢迎页授予辅助功能权限 | 同左 | 同左 |
+| 3. 屏幕 | 无需操作，连接后自动建立 | 在设置「屏幕」页开启「提前准备虚拟屏」，屏幕随即上线；再退出并重新打开 Mac 上的 CrossDesk | 在设置「屏幕」页开启「提前准备虚拟屏」，屏幕随即上线 |
+| 4. 手机 | 无需操作 | 鼠标模式选「绝对鼠标」（默认为「相对鼠标」） | 每次连接后，输入模式选「触控」（默认为「光标」） |
+| 5. 连接 | 连接 Mac，在屏幕列表中选择「Snug 手机屏」 | 连接 Mac，在悬浮菜单的「显示器」中选择「Snug 手机屏」 | 连接 Mac，在控制面板中切换显示器，选末尾一项（列表不显示屏名） |
+| 6. 使用 | 手机屏显示 App 资源库，轻点 App 或窗口即铺满全屏 | 同左 | 同左 |
 
 - **平板、电脑或横屏手机**：先在设置「屏幕」页添加对应屏幕，连接后选择该屏
 - **CrossDesk 何时再重启**：仅在菜单栏提示「重启 CrossDesk 以识别新屏幕」时，如新增屏幕后、Mac 重启后 CrossDesk 先于 Snug 启动时
+- **连连控未开启「提前准备虚拟屏」时**：Snug 的屏在连接后建立，本次连接的显示器列表中没有它，菜单栏提示「重新连接 连连控 以识别新屏幕」；断开后 15 秒内重新连接即可选择
 - 更多用法参见 [使用方式](#-使用方式)；CrossDesk 的细节参见 [CrossDesk 使用说明](docs/remotes/crossdesk.md)
 
 ## ✨ 每台设备，原生体验
@@ -98,6 +101,7 @@ UU远程 移动端沿用触控板的手势逻辑；Snug 在手机屏与平板屏
 
 - 仅作用于手机屏与平板屏，其他屏幕及本机触控板、鼠标不受影响
 - **CrossDesk**：手机端须选「绝对鼠标」；「相对鼠标」下单指滑仅移动光标，Snug 不予转换
+- **连连控**：手机端须选「触控」。单指滑由连连控用于平移画面，不发送至 Mac；滚动改为按住约半秒再拖动，同样跟手、保留惯性；长按约 1 秒为右键；拖选文字不可用
 
 ### 平板：铺满 · 原生手势
 
@@ -176,7 +180,7 @@ Snug 电脑屏按控制端分辨率建立，画面与本机一致。
 
 ### 设为主屏
 
-可选，默认不启用；位于设置「屏幕」页底部。所选屏幕常驻并作为 Mac 的主屏，UU远程 每次连接即进入此屏，菜单栏、程序坞与原主屏窗口一并迁入。
+可选，默认不启用；位于设置「屏幕」页底部。所选屏幕常驻并作为 Mac 的主屏，UU远程、连连控每次连接即进入此屏，菜单栏、程序坞与原主屏窗口一并迁入。
 
 - **为何常驻**：UU远程 在建立连接的时刻选定主屏，此后不随主屏变化切换。Snug 不接入 UU远程 的接口，仅能依据其在本机留下的窗口与推流日志察觉连接，察觉时画面已开始推送。所选屏幕须在连接前即已存在并作为主屏，这是现有条件下的唯一方式
 - **影响**：程序坞、新开的窗口、系统提示与锁屏登录框均显示于此屏，本机不可见；远程时锁屏，可在控制端解锁。适用于未接显示器或以远程为主的 Mac，开启前需确认
@@ -208,7 +212,7 @@ Snug 电脑屏按控制端分辨率建立，画面与本机一致。
 | 关闭窗口 | 轻点窗口右侧的关闭按钮，再次轻点确认 |
 | 退出 App | 轻点 App 卡片上的「退出」，再次轻点确认；10 秒未退出时可强制退出 |
 | 存储未保存内容 | 关闭或退出时的「是否存储」对话框显示于当前屏幕，可在移动端直接选择 |
-| 退出这块屏 | 轻点右上角「退出这块屏」并确认：窗口归位、屏幕移除，本次远程不再显示，下次远程恢复（断开后 15 秒内重连仍视为本次）。CrossDesk 远程中仅还原窗口，屏幕保留，可在 CrossDesk 中切换显示器 |
+| 退出这块屏 | 轻点右上角「退出这块屏」并确认：窗口归位、屏幕移除，本次远程不再显示，下次远程恢复（断开后 15 秒内重连仍视为本次）。CrossDesk 远程中仅还原窗口，屏幕保留，可在 CrossDesk 中切换显示器。连连控远程中退出后画面定格，须在控制面板切换显示器 |
 | 取消主屏 | 设为主屏的屏幕上，轻点右上角「取消主屏」并确认：主屏改回 Mac，远程结束后移除此屏 |
 
 ### 与 iPhone 一致的操作
@@ -254,7 +258,7 @@ Snug 呈现的是 Mac 上的原生窗口，适用于任意 App，不绑定特定
 
 ## 📦 安装
 
-> **系统要求**：被控端 macOS 14 及更新版本。两端使用 [UU远程](https://uuyc.163.com/) 或 [CrossDesk](https://github.com/kunkundi/crossdesk)；使用向日葵参见 [Snug · 向日葵版](https://github.com/skyvense/snug-sunlogin)。
+> **系统要求**：被控端 macOS 14 及更新版本。两端使用 [UU远程](https://uuyc.163.com/)、[CrossDesk](https://github.com/kunkundi/crossdesk) 或 [连连控](https://www.asklink.com)；使用向日葵参见 [Snug · 向日葵版](https://github.com/skyvense/snug-sunlogin)。
 
 **下载安装（推荐）**
 
@@ -315,11 +319,13 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 | :--- | :--- |
 | 依赖 macOS 未公开接口 | 系统大版本更新后可能失效 |
 | UU远程 一次仅允许一台设备控制 | 多块屏幕轮换使用，不支持多台设备同时远程 |
-| UU远程 每次连接从主屏开始 | 需在屏幕列表中手动选择一次；设为主屏后，每次连接直接进入该屏，参见 [设为主屏](#设为主屏) |
+| UU远程、连连控每次连接从主屏开始 | 需在屏幕列表中手动选择一次；设为主屏后，每次连接直接进入该屏，参见 [设为主屏](#设为主屏) |
 | UU远程 Mac 端最多列出 5 块屏幕 | 含 Mac 自身屏幕；以 Mac 远程时，可先关闭暂不使用的 Snug 屏幕 |
 | CrossDesk 仅在启动时识别显示器 | 须开启「提前准备虚拟屏」，屏幕常驻；新增屏幕后重新启动 CrossDesk。远程中退出这块屏仅还原窗口，屏幕保留 |
+| 连连控仅在连接时识别显示器 | 连接后新建的屏幕须重新连接方可选择（断开后 15 秒内）；开启「提前准备虚拟屏」则连接即可选择 |
+| 连连控单指滑不发送至 Mac | 触控模式下单指滑用于平移画面；滚动改为按住再拖动，拖选文字不可用 |
 | 屏幕不随设备自动横竖切换 | 横竖兼用时各设一块，转向时在远控中切换 |
-| 非官方软件 | 与 UU远程、CrossDesk 及其开发者均无关；远控更新后部分功能可能受影响 |
+| 非官方软件 | 与 UU远程、CrossDesk、连连控及其开发者均无关；远控更新后部分功能可能受影响 |
 | 远程结束后 Snug 屏幕偶尔未移除 | 推流停止未被系统日志记录时出现，菜单栏仍显示「远程中」；在设置中关闭已开启的屏幕即可还原 |
 | VS Code、Cursor 窗口在移动端以快捷键或菜单关闭后，字号可能被保留 | 远程结束后重新打开时若字号偏大，按 ⌘- 复原（关闭时屏上提示级数）；开启手势时轻点窗口关闭按钮，或在 App 资源库中关闭，则不受影响 |
 | 未接显示器的 Mac 无法切回原屏幕 | macOS 仅在无任何显示器时提供默认屏幕，Snug 屏幕出现后即撤下；在 App 资源库右上角退出这块屏，或在设置中关闭，即恢复原画面；CrossDesk 远程中退出仅还原窗口，屏幕保留 |
@@ -333,7 +339,7 @@ scripts/snug check     # 构建并运行全部测试
 scripts/snug install   # 构建、安装并打开
 ```
 
-- 代码分三层：`SnugCore`（纯逻辑）→ `SnugSystem`（系统接口）→ `Snug`（界面）。UU远程 和 CrossDesk 的适配器位于 `Sources/Remotes`。
+- 代码分三层：`SnugCore`（纯逻辑）→ `SnugSystem`（系统接口）→ `Snug`（界面）。UU远程、CrossDesk 和连连控的适配器位于 `Sources/Remotes`。
 - 打包、发布、启动参数与数据位置：[开发文档](docs/development.md)
 - 连接判定、窗口移动与手势翻译：[工作原理](docs/how-it-works.md)
 

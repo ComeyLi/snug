@@ -23,21 +23,42 @@ protocol RemoteDriver: Sendable, CustomTestStringConvertible {
     func connected(controllers: [String]) -> RemoteObservation
     /// 有人远程，在推这块屏
     func streaming(_ display: DisplayID) -> RemoteObservation
-    /// 这家远控启动时认到 launched、此刻在线的是 online 时的观测；不报选不到哪些屏的远控（随时认新屏）为 nil
-    func reaching(launched: Set<DisplayID>, online: Set<DisplayID>) -> RemoteObservation?
-    /// 手机上的这个单指操作，这家远控在 Mac 上注入成什么样的原始指针事件（它的方言）。
+    /// 这家远控上次认屏（启动时、连上时）认到 listed、此刻在线的是 online 时的观测；随时认新屏的远控不报选不到哪些屏，为 nil
+    func reaching(listed: Set<DisplayID>, online: Set<DisplayID>) -> RemoteObservation?
+    /// 手机上的这个单指操作，这家远控在 Mac 上注入成什么样的原始指针事件（它的方言）。不归手势翻译管的（右键）、不发的不写。
     /// 坐标落在基准宽度的手机屏（0, 0, 540, 950）里，时间从 10 秒起
     func touchEvents(_ gesture: FingerGesture) -> [PointerEvent]
+    /// 手机上的这个单指操作，App 经 Snug 收到的。默认是标准的；远控的手机端做不到的照实写，注明实测出处
+    func outcome(_ gesture: FingerGesture) -> GestureOutcome
 }
 
-/// 手机上的几种单指操作：每家整理完、经共用翻译器，App 收到的都要一样
+/// 手机上的几种单指操作：每家整理完、经共用翻译器，App 收到的都要合标准（远控做不到的照实声明）
 enum FingerGesture: CaseIterable, Sendable {
     case tap, holdRelease, holdDrag, slide
+
+    /// 标准：点一下是点击，长按松手是右键，长按拖是选择，单指滑是滚动
+    var standard: GestureOutcome {
+        switch self {
+        case .tap: GestureOutcome(clicks: 1)
+        case .holdRelease: GestureOutcome(rightClicks: 1)
+        case .holdDrag: GestureOutcome(selections: 1)
+        case .slide: GestureOutcome(scrolls: 1)
+        }
+    }
+}
+
+/// App 经 Snug 收到的：点击、右键、选择、滚动各几次（远控自己发的右键不经 Snug，不算）
+struct GestureOutcome: Equatable, Sendable, CustomStringConvertible {
+    var clicks = 0, rightClicks = 0, selections = 0, scrolls = 0
+
+    var description: String { "点击 \(clicks)、右键 \(rightClicks)、选择 \(selections)、滚动 \(scrolls)" }
 }
 
 extension RemoteDriver {
     var testDescription: String { identity.logName }
+
+    func outcome(_ gesture: FingerGesture) -> GestureOutcome { gesture.standard }
 }
 
 /// Sources/Remotes 下的每家远控都要有驱动（scripts/snug check 核对）
-let drivers: [any RemoteDriver] = [UUDriver(), CrossDeskDriver()]
+let drivers: [any RemoteDriver] = [UUDriver(), CrossDeskDriver(), AskLinkDriver()]

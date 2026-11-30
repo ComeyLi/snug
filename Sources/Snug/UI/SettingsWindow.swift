@@ -58,12 +58,12 @@ struct ScreensPage: View {
                 .padding(.top, MacTokens.Space.xs)
             }
             Section {
-                // 装了只在启动时认屏的远控才要；已经开着的照样显示，删了那家远控也关得掉
-                if !state.launchOnlyRemotes.isEmpty || state.config.keepScreensReady {
+                // 装了不随时认屏的远控才要；已经开着的照样显示，删了那家远控也关得掉
+                if !state.launchOnlyRemotes.isEmpty || !state.perConnectionRemotes.isEmpty || state.config.keepScreensReady {
                     Toggle(isOn: Binding(get: { state.config.keepScreensReady }, set: { on in
                         if on { confirmingReady = true } else { intents.setKeepScreensReady(false) }
                     })) {
-                        SettingLabel("提前准备虚拟屏", detail: ReadyNotice.detail(state.launchOnlyRemotes), tile: MacTokens.IconTile.mainScreen)
+                        SettingLabel("提前准备虚拟屏", detail: ReadyNotice.detail(launchOnly: state.launchOnlyRemotes), tile: MacTokens.IconTile.mainScreen)
                     }
                     .toggleStyle(.switch)
                 }
@@ -104,22 +104,27 @@ struct ScreensPage: View {
         .confirmationDialog("提前准备虚拟屏？", isPresented: $confirmingReady) {
             Button("打开") { intents.setKeepScreensReady(true) }
         } message: {
-            Text(ReadyNotice.confirm(state.launchOnlyRemotes))
+            Text(ReadyNotice.confirm(launchOnly: state.launchOnlyRemotes, perConnection: state.perConnectionRemotes))
         }
     }
 }
 
 /// 提前准备虚拟屏：为谁、代价是什么
 enum ReadyNotice {
-    /// 开关下面那一行
-    static func detail(_ remotes: [String]) -> String {
-        remotes.isEmpty ? "Snug 启动时即建立屏幕" : "Snug 启动时即建立屏幕；开启后需重启 \(remotes.joined(separator: "、"))"
+    /// 开关下面那一行：每次连接时认屏的下次连接即可选择，不用另说
+    static func detail(launchOnly: [String]) -> String {
+        launchOnly.isEmpty ? "Snug 启动时即建立屏幕" : "Snug 启动时即建立屏幕；开启后需重启 \(launchOnly.joined(separator: "、"))"
     }
 
-    /// 打开前确认
-    static func confirm(_ remotes: [String]) -> String {
-        let names = remotes.isEmpty ? "远控" : remotes.joined(separator: "、")
-        return "\(names) 仅在启动时识别显示器，连接后新建的屏幕无法选择。开启后，已开启的屏幕常驻，无人远程时亦在线，本机不可见；重启 \(names) 后即可选择。"
+    /// 打开前确认。两类都没装（开关是因为已经开着才显示的）时按只在启动时认屏说
+    static func confirm(launchOnly: [String], perConnection: [String]) -> String {
+        let launchNames = launchOnly.isEmpty && perConnection.isEmpty ? "远控" : launchOnly.joined(separator: "、")
+        let connectNames = perConnection.joined(separator: "、")
+        let reasons = [launchNames.isEmpty ? nil : "\(launchNames) 仅在启动时识别显示器",
+                       connectNames.isEmpty ? nil : "\(connectNames) 仅在连接时识别显示器"].compactMap { $0 }
+        let ready = [launchNames.isEmpty ? nil : "重启 \(launchNames) 后即可选择",
+                     connectNames.isEmpty ? nil : "\(connectNames) 下次连接即可选择"].compactMap { $0 }
+        return "\(reasons.joined(separator: "，"))，连接后新建的屏幕无法选择。开启后，已开启的屏幕常驻，无人远程时亦在线，本机不可见；\(ready.joined(separator: "；"))。"
     }
 }
 

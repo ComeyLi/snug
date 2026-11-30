@@ -28,16 +28,18 @@ final class AppState {
     var remoteName: String?
     /// 这次远程因为远控只在启动时认屏、又没提前准备，有开着的屏没建（ScreenPlan.withheld）：状态里提示去打开提前准备
     var screensWithheld = false
-    /// 看不到某块 Snug 屏的远控（界面上的名字）：它只在启动时认屏，这块屏是它启动后才建的，要重启它
-    var screensUnseenBy: String?
+    /// 看不到某块 Snug 屏的远控：这块屏是它上次认屏之后才建的，要重启（只在启动时认屏的）或重连（每次连接时认屏的）它
+    var screensUnseenBy: RemoteIdentity?
     /// 远控此刻在推的屏
     var streamedDisplay: DisplayID?
     /// 各块屏上的状态（DeskSet 写）
     var desks = DeskSet.State()
     /// 手势翻译要开却没开起来（建事件监听失败）
     var gesturesFailed = false
-    /// 装了的、只在自己启动时认屏的远控（界面上的名字，按登记顺序）：设置里据此显示「提前准备虚拟屏」
+    /// 装了的、只在自己启动时认屏的远控（界面上的名字，按登记顺序）：设置里据此显示「提前准备虚拟屏」，开了要重启它们
     var launchOnlyRemotes: [String] = []
+    /// 装了的、每次连接时认屏的远控（同上）：设置里据此显示「提前准备虚拟屏」，开了下次连接就认
+    var perConnectionRemotes: [String] = []
     var accessibilityTrusted = false
     /// 录屏权限：手机、平板屏上的截图要它，和辅助功能分开授权（开了截图键才去读）
     var screenRecordingTrusted = false

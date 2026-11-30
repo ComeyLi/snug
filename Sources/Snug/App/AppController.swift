@@ -171,17 +171,18 @@ final class AppController: Sendable {
         state.update(\.remoteName, session.owner?.displayName)
     }
 
-    /// 只在启动时认屏的远控，它启动后才建的 Snug 屏选不到：状态里提示重启它（没人远程时也提示，好在连之前就重启）
+    /// 不随时认屏的远控，它上次认屏之后才建的 Snug 屏选不到：状态里提示重启（只在启动时认屏的，没人远程时也提示，好在连之前就重启）
+    /// 或重连（每次连接时认屏的，只在连着时报）
     private func noteUnseenScreens(_ readings: [RemoteReading]) {
         let blind = RemoteReading.blind(readings, owner: session.owner, snugDisplays: Set(state.desks.desks.values.compactMap(\.display)))
-        let name = blind?.remote.displayName
-        guard name != state.screensUnseenBy else { return }
+        guard blind?.remote != state.screensUnseenBy else { return }
         if let blind {
-            Log.info("\(blind.remote.logName) 看不到 Snug 的屏 \(blind.displays.sorted().map { "#\($0)" }.joined(separator: "、"))：重启它才选得到")
+            let remedy = blind.remote.screenDiscovery == .atLaunch ? "重启它才选得到" : "重新连接才选得到"
+            Log.info("\(blind.remote.logName) 看不到 Snug 的屏 \(blind.displays.sorted().map { "#\($0)" }.joined(separator: "、"))：\(remedy)")
         } else if let gone = state.screensUnseenBy {
-            Log.info("\(gone) 看得到 Snug 的屏了（或不再需要）")
+            Log.info("\(gone.logName) 看得到 Snug 的屏了（或不再需要）")
         }
-        state.screensUnseenBy = name
+        state.screensUnseenBy = blind?.remote
     }
 
     /// Snug 的屏在本机看不见，没人远程时指针停在上面就成了「鼠标找不回来」。每拍看一眼，连上马上停：
@@ -205,10 +206,10 @@ final class AppController: Sendable {
 
     /// 按此刻的配置和会话算出要哪些屏，交给 DeskSet（结论没变就什么都不做）
     func applyPlan() {
-        let seesNewScreens = session.owner?.seesScreensOnlyAtLaunch != true
-        desks.setWishes(ScreenPlan.wishes(config: store.config, remote: session.inEpisode, seesNewScreens: seesNewScreens,
+        let discovery = session.owner?.screenDiscovery ?? .anytime
+        desks.setWishes(ScreenPlan.wishes(config: store.config, remote: session.inEpisode, discovery: discovery,
                                           trusted: state.accessibilityTrusted, preview: preview))
-        let withheld = !ScreenPlan.withheld(config: store.config, remote: session.inEpisode, seesNewScreens: seesNewScreens, preview: preview).isEmpty
+        let withheld = !ScreenPlan.withheld(config: store.config, remote: session.inEpisode, discovery: discovery, preview: preview).isEmpty
         if withheld, !state.screensWithheld, let owner = session.owner {
             Log.info("\(owner.logName) 只在启动时认屏、没开「提前准备虚拟屏」：这次远程不建屏")
         }

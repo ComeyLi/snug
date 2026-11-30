@@ -35,7 +35,9 @@ struct StatusText: Equatable {
         if s.quitting { return "正在还原窗口" }
         if !s.accessibilityTrusted { return "用于移动窗口与转换手势" }
         if !s.config.screens.contains(where: \.enabled) { return "屏幕都已关闭" }
-        if let remote = s.screensUnseenBy { return "重启 \(remote) 以识别新屏幕" }
+        if let remote = s.screensUnseenBy {
+            return remote.screenDiscovery == .atLaunch ? "重启 \(remote.displayName) 以识别新屏幕" : "重新连接 \(remote.displayName) 以识别新屏幕"
+        }
         if s.connection == .idle { return nil }
         if s.screensWithheld, let remote = s.remoteName {
             return "开启「提前准备虚拟屏」后重启 \(remote)"

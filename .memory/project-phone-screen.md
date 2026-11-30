@@ -8,14 +8,14 @@ metadata:
   modified: 2026-11-30T12:00:00.000Z
 ---
 
-**UU 更新后先跑 `scripts/snug remote-check uu`**：几秒出报告，原始材料在 `~/Library/Logs/Snug-uu-check/`，核对项见 docs/remotes/uu.md「兼容自检」，核对完改 `UUCheck.verifiedVersion`。
+**远控更新后先跑 `scripts/snug remote-check <家>`**（uu、crossdesk、asklink）：几秒出报告，原始材料在 `~/Library/Logs/Snug-<家>-check/`，核对项见各家 docs/remotes/<家>.md，核对完改该家的 `verifiedVersion`（11-30：UU 4.48.1、CrossDesk v1.7.7-20261124、连连控 4.4.0）。**UU 4.49.1 已出**（#69 报告人在用），本机还是 4.48.1，没核对。
 
 大部分实测结论已在代码注释、`docs/how-it-works.md`、`docs/remotes/uu.md` 里（事件形态、两路推流、换比例要切走再切回、控制端表、2 倍门槛、互换窗口等），改代码前先读注释，别回退。这里只留仓库里没有的。
 
 **UU**
 - 新连接一律从连上那一刻的主屏开始，不记上次选的屏、不跟指针（11-16 多次实测），所以「默认进某块屏」只能靠设主屏常驻
 - 停推流时 UURemoteServer 按推流开始时拍下的模式逐块恢复（`SLSCompleteDisplayConfigurationWithOption: kCGSConfigureForSession`），手机屏会被拨回旧档，Snug 复查 1.5 秒内切回；用 `.permanently` 切也一样，别再试。逆向 4.46.0：连接开始、开始采集、切屏时按分辨率改模式，原始模式只拍一次
-- 看 UU 推哪块屏：`/usr/bin/log show --info --debug` 筛 UURemoteServer 的 `SCDisplay initWithDict:`、`CaptureWithCompletionHandler:]`、`addStreamOutput:type:`、`SCStream dealloc]`，按行里的流地址把开、停、释放对上；开流前列一遍屏、紧跟那行是这路要推的。登记了 type=1 的那路是声音流（挂主屏、推到远程结束），在推的屏看最近开推的那路画面。切屏顺序不固定：本机先停旧画面再开新的，#56 先开新的再停旧的（11-24 查清，推流表 CaptureStreams 照此判断）。zsh 的 `log` 是内建命令，写全路径
+- 看推哪块屏：现在直接 `Snug --dump-remote <家>`，或 `scripts/dev/lab rec` 录一段（连连控的推流日志是默认级别，不用 --info --debug）。手查时 `/usr/bin/log show --info --debug` 筛 UURemoteServer 的 `SCDisplay initWithDict:`、`CaptureWithCompletionHandler:]`、`addStreamOutput:type:`、`SCStream dealloc]`，按行里的流地址把开、停、释放对上；开流前列一遍屏、紧跟那行是这路要推的。登记了 type=1 的那路是声音流（挂主屏、推到远程结束），在推的屏看最近开推的那路画面。切屏顺序不固定：本机先停旧画面再开新的，#56 先开新的再停旧的（11-24 查清，推流表 CaptureStreams 照此判断）。zsh 的 `log` 是内建命令，写全路径
 - 推流时长上限 2.0.1 已删（误判两次、救场零次），别加回来；推流卡住在推流表取证（CaptureStreams），不靠控制端表反推
 
 **系统按「这组屏幕」记模式**（#13）：WindowServer 给每组屏各记一份模式，组合一变就套用并写进永久配置（`/Library/Preferences/com.apple.windowserver.displays.plist`）。机制和修法见 how-it-works「不影响其他屏幕」
@@ -28,9 +28,9 @@ metadata:
 
 **真机自测**
 - **正式版只让访达开**：`osascript -e 'tell application "Finder" to open (POSIX file "/Applications/Snug.app" as alias)'`。别用 `open -a` 或直接执行：LaunchServices 会把发起者的环境变量交给 Snug，再传给从屏上打开的 App（11-15、11-16 两次把 `CLAUDE_CODE_*` 带进主人的 Ghostty）。查法 `ps -E -ww -o command= -p <pid> | tr ' ' '\n' | grep CLAUDE_CODE`
-- 测试版：`scripts/snug app`，SIGTERM 正在跑的 Snug（`pkill` 锚定完整路径），用 `env -i HOME=… PATH=/usr/bin:/bin /usr/bin/open -n -g build/Snug.app --args --preview-screens` 起（权限按 Snug 自己算、没有环境变量可传）；屏幕列表直接写 config.json。测完 SIGTERM，再从访达重开正式版
+- 测试版：`scripts/snug app`，SIGTERM 正在跑的 Snug（`pkill` 锚定完整路径），用 `env -i HOME=… PATH=/usr/bin:/bin /usr/bin/open -n -g build/Snug.app --args --preview-screens` 起（权限按 Snug 自己算、没有环境变量可传）；屏幕列表直接写 config.json。要测「连入时建屏」就不带 `--preview-screens`（11-30 连连控端到端这样跑过）。测完 SIGTERM，再从访达重开正式版
 - 测录屏等权限要从访达开测试版（从终端起会算在终端名下）；授权弹「退出并重新打开」时选「稍后」，否则重开的是「应用程序」里那份
-- 手动打开会弹设置窗口，用辅助功能点 `first button of window "通用" whose subrole is "AXCloseButton"` 关掉
+- 手动打开会弹设置窗口（标题是停留的那一页：通用、屏幕、触控），用辅助功能点 `first button of window "<页名>" whose subrole is "AXCloseButton"` 关掉
 - 主人可能正在用这台 Mac：别抢焦点、别切主屏的桌面空间、别发全局键盘事件（用辅助功能设值或 `CGEvent.postToPid`）；锁屏时辅助功能读不到窗口，停手等主人
 - 辅助功能的坑：SwiftUI 设置页开关 AXPress 没反应，要提窗口再点；面板窗口序号跟着焦点变，按横坐标选；手机屏 App 列表懒加载，可见区外的行位置是 (0,982) 0×0；`tell application "TextEdit"` 会卡在自动化授权，一律走 System Events；别点桌面墙纸（会触发「显示桌面」）；别把自己的终端窗口放上屏
 - 辅助功能要关掉沙箱跑（沙箱里窗口全报成应用自己，和锁屏时一样）；菜单栏图标在应用的 AXExtrasMenuBar 下，AXPress 能弹出菜单。按进程发的合成鼠标、滚动事件（`CGEvent.postToPid`，带窗口号）进不了 Snug 的面板，锁不锁屏都一样（11-27），屏上要点就用辅助功能；全局事件会挪主人的光标

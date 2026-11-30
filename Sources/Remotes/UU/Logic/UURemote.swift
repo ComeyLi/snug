@@ -7,6 +7,8 @@ package enum UURemote {
     package static let bundleID = "com.netease.uuremote"
     /// 被远程时在本机注入鼠标键盘、推流、放覆盖窗口的进程
     package static let serverProcess = "UURemoteServer"
+    /// 抓屏的也是 UURemoteServer；声音另起一路，挂在主屏上（2026-11-23 实测）
+    package static let capture = CaptureSource(process: serverProcess, audio: .separateStream)
 
     /// 交给核心的身份：日志名「UU」让日志和抽出适配层之前逐字一样
     /// 连上时先推主屏：UU 只在连上那一刻选一次屏，选的是当时的主屏（11-18 实测，issue #28）

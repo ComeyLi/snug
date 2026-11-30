@@ -9,10 +9,6 @@ import SnugSystem
 
 @MainActor
 package enum UUCheckRun {
-    /// 上一次远程的原始日志从开始前这么久取起，最多取到开始后这么久（远程开头的连入、切屏最要紧，整场太长）
-    static let sessionLead: TimeInterval = 10
-    static let sessionSpan: TimeInterval = 300
-
     package static func run(hours: Int) -> Int32 {
         let now = Date()
         let since = now.addingTimeInterval(-TimeInterval(hours) * 3600)
@@ -20,30 +16,20 @@ package enum UUCheckRun {
 
         let installed = RemoteCheckTools.installedApp(bundleID: UURemote.bundleID)
         let bundle = installed?.url, version = installed?.version
-        let needles = [UUCheck.captureFramework: Data("/System/Library/Frameworks/\(UUCheck.captureFramework).framework/".utf8)]
-        let scan = bundle.map { RemoteCheckTools.scanBundle($0, for: needles) }
+        let scan = bundle.map { RemoteCheckTools.scanBundle($0, for: RemoteCheckTools.captureNeedles) }
         let servers = scan?.programs.filter { ($0 as NSString).lastPathComponent == UURemote.serverProcess } ?? []
-        let linkers = scan?.hits ?? [:]
+        let linkers = scan?.hits[CaptureCheck.frameworkName] ?? []
         files["uu-binaries.txt"] = ([bundle.map { "UU远程：\($0.path)（\(version ?? "版本未知")）" } ?? "UU远程：没装"]
-            + linkers.sorted { $0.key < $1.key }.map { "\($0.key)：\($0.value.joined(separator: "、"))" }
+            + ["\(CaptureCheck.frameworkName)：\(linkers.joined(separator: "、"))"]
             + ["\(UURemote.serverProcess)：\(servers.joined(separator: "、"))"]).joined(separator: "\n")
 
-        let captureLog = showLog(["--last", "\(hours)h", "--predicate", CaptureLogParser.predicate])
-        var capture: [CaptureLogRecord]?
-        if let captureLog {
-            var buffer = CaptureLogLineBuffer()
-            capture = buffer.feed(Data(captureLog.utf8)) + buffer.finish()
-            files["uu-capture.ndjson"] = captureLog
-        }
+        let captureLog = RemoteCheckTools.captureLog(UURemote.capture, hours: hours)
+        files["uu-capture.ndjson"] = captureLog?.text
 
         let snugLines = RemoteCheckTools.snugLog()
         let snug = SnugLogDigest(lines: snugLines, since: since, remote: UURemote.identity.logName)
         files["snug.log"] = SnugLogDigest.recent(snugLines, since: since).joined(separator: "\n")
-        if let start = snug.sessionStarts.last {
-            let end = min(snug.sessionEnds.first { $0 > start }.map { $0 + 15 } ?? now, start + sessionSpan)
-            files["uu-server-last-session.ndjson"] = showLog(["--start", logTime(start - sessionLead), "--end", logTime(end),
-                                                             "--predicate", "process == \"\(UURemote.serverProcess)\""])
-        }
+        files["uu-server-last-session.ndjson"] = RemoteCheckTools.lastSessionLog(UURemote.capture, snug: snug, now: now)
 
         let pid = UURemoteApp.pid()
         var table: ControllerTable?
@@ -53,52 +39,11 @@ package enum UUCheckRun {
             files["uu-ax-tree.txt"] = windows.map { UUDump.treeLines($0).joined(separator: "\n") } ?? "读不到（UU 没有窗口、没响应，或界面超出遍历上限）"
         }
         files["displays.txt"] = RemoteCheckTools.displayLines().joined(separator: "\n")
-        let server = UURemoteApp.serverPID().map { UUCheck.Server(pid: $0, start: processStart($0)) }
+        let server = UURemoteApp.serverPID().map { CaptureCheck.Process(pid: $0, start: RemoteCheckTools.processStart($0)) }
 
         let facts = UUCheck.Facts(hours: hours, since: since, version: version, appRunning: pid != nil, server: server,
-                                  serverExecutables: servers, linkers: linkers, capture: capture, snugLog: snugLines.map(String.init),
+                                  serverExecutables: servers, captureLinkers: linkers, capture: captureLog?.records, snugLog: snugLines.map(String.init),
                                   onlineSnugDisplays: RemoteCheckTools.onlineSnugDisplays(), controllersNow: table)
         return RemoteCheckTools.conclude(UUCheck.evaluate(facts), remote: UURemote.identity, hours: hours, at: now, files: files)
-    }
-
-    // MARK: 收集
-
-    /// 进程启动的时刻（内核记的）；读不到为 nil
-    private static func processStart(_ pid: pid_t) -> Date? {
-        var info = proc_bsdinfo()
-        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
-        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
-        return Date(timeIntervalSince1970: TimeInterval(info.pbi_start_tvsec) + TimeInterval(info.pbi_start_tvusec) / 1_000_000)
-    }
-
-    /// `log show … --style ndjson`；失败时在标准错误说明原因，返回 nil。
-    /// 标准错误并进同一根管子：分两根依次读的话，一根写满会把另一根卡死；解析只认 JSON 行，混进来的提示不影响
-    private static func showLog(_ arguments: [String]) -> String? {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/log")
-        process.arguments = ["show", "--style", "ndjson"] + arguments
-        let out = Pipe()
-        process.standardOutput = out
-        process.standardError = out
-        do {
-            try process.run()
-        } catch {
-            FileHandle.standardError.write(Data("log show 启动失败：\(error)\n".utf8))
-            return nil
-        }
-        let text = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else {
-            FileHandle.standardError.write(Data("log show 失败（状态 \(process.terminationStatus)）：\(text.suffix(500))\n".utf8))
-            return nil
-        }
-        return text
-    }
-
-    private static func logTime(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        return f.string(from: date)
     }
 }

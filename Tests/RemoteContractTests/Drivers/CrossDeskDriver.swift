@@ -27,10 +27,10 @@ struct CrossDeskDriver: RemoteDriver {
     }
 
     /// CrossDesk 只在启动时认屏：认到的从日志里跟着读
-    func reaching(launched: Set<DisplayID>, online: Set<DisplayID>) -> RemoteObservation? {
+    func reaching(listed: Set<DisplayID>, online: Set<DisplayID>) -> RemoteObservation? {
         var slots = CrossDeskSlots()
         slots.take("[2026-11-23 18:52:52.680] [crossdesk] [info] Logger initialized")
-        for (index, id) in launched.sorted().enumerated() {
+        for (index, id) in listed.sorted().enumerated() {
             slots.take("[2026-11-23 18:52:52.825] [crossdesk] [info] [x.mm:426] macOS display discovered: index=\(index), display_id=\(id), name='屏'")
         }
         return CrossDeskRemote.observation(sharing: [], unreachable: slots.unreachable(online: online))

@@ -65,9 +65,15 @@ enum RenderSamples {
         return s
     }
 
-    /// 登记的远控里只在启动时认屏的那几家（「提前准备虚拟屏」按它们显示）
-    private static var launchOnlyRemotes: [String] {
-        Remotes.all.map(\.identity).filter(\.seesScreensOnlyAtLaunch).map(\.displayName)
+    /// 登记的远控里这样认屏的那几家（「提前准备虚拟屏」按它们显示）
+    private static func remotes(_ discovery: ScreenDiscovery) -> [RemoteIdentity] {
+        Remotes.all.map(\.identity).filter { $0.screenDiscovery == discovery }
+    }
+
+    /// 装了全部登记的远控：「提前准备虚拟屏」显示出来
+    private static func installedAll(_ s: AppState) {
+        s.launchOnlyRemotes = remotes(.atLaunch).map(\.displayName)
+        s.perConnectionRemotes = remotes(.perConnection).map(\.displayName)
     }
 
     /// 远程中，开着的屏都建好了；手机在看第一块屏
@@ -95,12 +101,17 @@ enum RenderSamples {
             },
             page("settings-screens-main") { s in s.config.mainScreen = computerID },
             page("settings-screens-unseen") { s in
-                s.launchOnlyRemotes = launchOnlyRemotes
+                installedAll(s)
                 s.config.keepScreensReady = true
-                s.screensUnseenBy = s.launchOnlyRemotes.first
+                s.screensUnseenBy = remotes(.atLaunch).first
+            },
+            page("settings-screens-unseen-reconnect") { s in
+                installedAll(s)
+                connected(s)
+                s.screensUnseenBy = remotes(.perConnection).first
             },
             page("settings-screens-ready") { s in
-                s.launchOnlyRemotes = launchOnlyRemotes
+                installedAll(s)
                 s.config.keepScreensReady = true
             },
             page("settings-screens-legacy") { s in s.config = AppConfig() },

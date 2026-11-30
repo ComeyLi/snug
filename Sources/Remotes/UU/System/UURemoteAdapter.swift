@@ -2,12 +2,13 @@
 import Foundation
 import RemoteUU
 import SnugCore
+import SnugSystem
 
 @MainActor
 package final class UURemoteAdapter: RemoteAdapter {
     package static let identity = UURemote.identity
     private let controllers = ControllerReader()
-    private let captureLog = CaptureLogWatcher()
+    private let captureLog = CaptureLogWatcher(remote: UURemote.identity.logName, source: UURemote.capture, currentProcess: UURemoteApp.serverPID)
 
     package init() {}
 

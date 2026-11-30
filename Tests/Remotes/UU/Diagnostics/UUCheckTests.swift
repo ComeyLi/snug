@@ -8,7 +8,7 @@ private let serverPID: pid_t = 4242
 
 /// 推流事件取自夹具 2224（11-23 本机两次远程）：画面开在主屏 1、声音流挂在 1，先后切到手机屏 32、33
 private func records(_ name: String) throws -> [CaptureLogRecord] {
-    let parser = CaptureLogParser()
+    let parser = CaptureLogParser(UURemote.capture)
     return try UUFixtures.lines(name).compactMap { parser.parse(line: $0) }
         .map { CaptureLogRecord(date: $0.date, event: $0.event, processID: serverPID) }
 }
@@ -36,12 +36,12 @@ private func snugLog(sessions: [Date] = [remoteStart], displays: [DisplayID] = [
         + displays.map { logLine(remoteStart, "「Snug 手机屏」#\($0) 已建好（540 宽）") }
 }
 
-private func facts(version: String? = UUCheck.verifiedVersion, server: UUCheck.Server? = UUCheck.Server(pid: serverPID, start: nil), servers: [String] = ["Contents/Helpers/UURemoteServer"],
-                   linkers: [String: [String]] = [UUCheck.captureFramework: ["Contents/Frameworks/libstreamer.dylib"]],
+private func facts(version: String? = UUCheck.verifiedVersion, server: CaptureCheck.Process? = CaptureCheck.Process(pid: serverPID, start: nil), servers: [String] = ["Contents/Helpers/UURemoteServer"],
+                   linkers: [String] = ["Contents/Frameworks/libstreamer.dylib"],
                    capture: [CaptureLogRecord]?, snug: [String] = snugLog(), online: Set<DisplayID> = [],
                    now: ControllerTable? = .unrecognized) -> UUCheck.Facts {
     UUCheck.Facts(hours: 4, since: remoteStart - 4 * 3600, version: version, appRunning: true, server: server, serverExecutables: servers,
-                  linkers: linkers, capture: capture, snugLog: snug, onlineSnugDisplays: online, controllersNow: now)
+                  captureLinkers: linkers, capture: capture, snugLog: snug, onlineSnugDisplays: online, controllersNow: now)
 }
 
 private func item(_ title: String, in items: [RemoteCheck.Item]) -> RemoteCheck.Item? { items.first { $0.title == title } }
@@ -74,7 +74,7 @@ struct UUCheckTests {
     func binaries() throws {
         let capture = try records("2224")
         #expect(item("后台进程", in: UUCheck.evaluate(facts(servers: [], capture: capture)))?.status == .fail)
-        #expect(item("推流框架", in: UUCheck.evaluate(facts(linkers: [:], capture: capture)))?.status == .fail)
+        #expect(item("推流框架", in: UUCheck.evaluate(facts(linkers: [], capture: capture)))?.status == .fail)
     }
 
     @Test("Snug 记到了远程，UU 日志里却没有可认的推流开始：日志写法变了")
@@ -132,14 +132,14 @@ struct UUCheckTests {
             CaptureLogRecord(date: remoteStart, event: .captureStarted(stream: 1), processID: 100),
             CaptureLogRecord(date: restart + 60, event: .captureStarted(stream: 2), processID: 200),
         ]
-        let server = UUCheck.Server(pid: 200, start: restart)
+        let server = CaptureCheck.Process(pid: 200, start: restart)
         let items = UUCheck.evaluate(facts(server: server, capture: capture, snug: snugLog(sessions: [remoteStart, restart + 60])))
         #expect(items.first?.detail.hasSuffix("核对范围：UURemoteServer \(RemoteCheck.clock(restart)) 启动以来") == true)
         #expect(item("推流日志", in: items)?.detail == "推流开始 1 次、停止 0 次；Snug 记到的 1 次远程都对得上")
         // 新进程开推前没有屏描述：旧进程描述过的 79 不能带过来
         #expect(item("推流屏", in: items)?.status == .fail)
         // 新进程启动以来还没远程过：无从核对，不拿旧进程的记录凑
-        let idle = UUCheck.evaluate(facts(server: UUCheck.Server(pid: 300, start: restart + 7200), capture: capture))
+        let idle = UUCheck.evaluate(facts(server: CaptureCheck.Process(pid: 300, start: restart + 7200), capture: capture))
         #expect(item("推流日志", in: idle)?.status == .warn)
         #expect(item("推流日志", in: idle)?.detail.hasPrefix("UURemoteServer") == true)
     }
