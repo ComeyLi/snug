@@ -1,5 +1,5 @@
-# scripts/download_stats.py 的单测：scripts/snug check 会跑
-#   python3 -B -m unittest discover -s scripts -p 'test_*.py'
+# cli/tools/download_stats.py 的单测：snug dev check 会跑
+#   python3 -B -m unittest discover -s cli/tools -p 'test_*.py'
 # 日志行照腾讯云 CDN 的真实格式造，IP 用文档专用网段（203.0.113.0/24、198.51.100.0/24）
 import hashlib
 import unittest

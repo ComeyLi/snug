@@ -1,0 +1,38 @@
+#!/bin/zsh
+# Snug 的开发与发版命令行：snug <分组> <命令> [参数]，snug help 列出分组。
+# 入口只做分发：分组的实现在 cli/commands/<分组>.zsh，共用部件在 cli/lib/，独立的小程序在 cli/tools/，
+# 实验台在 cli/lab/。命令行生成的东西都在 .snug/（不进 git，摆法见 cli/lib/common.zsh）。
+# 在仓库根目录 ./snug 即可用；snug self link 之后任何目录都能直接敲 snug
+set -euo pipefail
+
+readonly CALLER_DIR=$PWD
+# 从软链（snug self link）调过来也找得到仓库：:A 取真实路径
+cd "${0:A:h}"
+readonly CLI=cli
+source $CLI/lib/common.zsh
+
+# 分组和一句话说明，顺序即帮助里的顺序。加分组：在这里登记，再写 cli/commands/<分组>.zsh（定义 group_main）
+readonly -a GROUP_ORDER=(dev release ops self)
+readonly -A GROUP_SUMMARY=(
+  dev     "开发：门禁、打测试版、装进「应用程序」、远控自检、实验台"
+  release "发版：出包、发布到 GitHub 和国内源、补传国内源"
+  ops     "运营：README 用的图片视频、下载量"
+  self    "命令行自己：装上、去掉 snug 命令"
+)
+
+usage() {
+  print -- "snug：Snug 的开发与发版命令行\n\n用法：snug <分组> <命令> [参数]\n"
+  local group
+  for group in $GROUP_ORDER; do printf '  %-9s %s\n' $group "${GROUP_SUMMARY[$group]}"; done
+  print -- "\nsnug <分组> 列出分组里的命令。在仓库根目录用 ./snug；snug self link 之后任何目录都能直接敲 snug"
+}
+
+load_machine_env
+case "${1:-help}" in
+  help|-h|--help) usage ;;
+  *)
+    (( ${+GROUP_SUMMARY[$1]} )) || { usage >&2; die "不认识的分组：$1"; }
+    source $CLI/commands/$1.zsh
+    shift
+    group_main "$@" ;;
+esac

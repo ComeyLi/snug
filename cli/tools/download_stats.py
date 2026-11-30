@@ -1,4 +1,4 @@
-# Snug 安装包的下载量（只读，只由 scripts/snug stats 调；只用标准库）。
+# Snug 安装包的下载量（只读，只由 snug ops stats 调；只用标准库）。
 #
 # 两个下载地址分开算，最后相加：
 # - GitHub Release：API 的 download_count 按文件计，update.json（App 查更新）、.sha256、.pack 都在里面，
