@@ -114,12 +114,13 @@ extension AppController: AppIntents {
 
     func openLoginItemsSettings() { SMAppService.openSystemSettingsLoginItems() }
 
-    /// 装了哪些只在启动时认屏的远控：启动时、Snug 被激活（打开设置）时重查，装上、删掉不用重启 Snug
+    /// 装了哪些不随时认屏的远控：启动时、Snug 被激活（打开设置）时重查，装上、删掉不用重启 Snug
     func refreshRemoteInstalls() {
         let installed = Remotes.all.map(\.identity).filter { remote in
-            remote.seesScreensOnlyAtLaunch && remote.bundleIDs.contains { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
+            remote.bundleIDs.contains { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
         }
-        state.update(\.launchOnlyRemotes, installed.map(\.displayName))
+        state.update(\.launchOnlyRemotes, installed.filter { $0.screenDiscovery == .atLaunch }.map(\.displayName))
+        state.update(\.perConnectionRemotes, installed.filter { $0.screenDiscovery == .perConnection }.map(\.displayName))
     }
 
     func refreshLaunchAtLogin() {

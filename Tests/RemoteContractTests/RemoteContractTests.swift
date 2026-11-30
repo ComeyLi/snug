@@ -47,16 +47,16 @@ struct RemoteContractTests {
         }
     }
 
-    @Test("选不到哪些屏：只在启动时认屏的远控要报（它启动后才建的 Snug 屏要提示重启，启动时就在的不提示），别的一直不报", arguments: drivers)
+    @Test("选不到哪些屏：不随时认屏的远控要报（它上次认屏后才建的 Snug 屏要提示重启或重连，那时就在的不提示），随时认屏的一直不报", arguments: drivers)
     func unreachableDisplays(driver: any RemoteDriver) {
-        let later = driver.reaching(launched: [1, 367], online: [1, 367, 400])
-        let same = driver.reaching(launched: [1, 367], online: [1, 367])
-        #expect((later != nil) == driver.identity.seesScreensOnlyAtLaunch)
+        let later = driver.reaching(listed: [1, 367], online: [1, 367, 400])
+        let same = driver.reaching(listed: [1, 367], online: [1, 367])
+        #expect((later != nil) == (driver.identity.screenDiscovery != .anytime))
         if let later, let same {
             #expect(RemoteReading(remote: driver.identity, observation: later).unseen([367, 400]) == [400])
             #expect(RemoteReading(remote: driver.identity, observation: same).unseen([1, 367]).isEmpty)
         }
-        if !driver.identity.seesScreensOnlyAtLaunch {
+        if driver.identity.screenDiscovery == .anytime {
             for observation in [driver.idle(), driver.unreadable(), driver.connected(controllers: ["iPhone"]), driver.streaming(79)] {
                 #expect(observation.unreachableDisplays == nil)
             }

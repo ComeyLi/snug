@@ -60,7 +60,7 @@ public struct ScreenWish: Equatable, Sendable {
     public var behavior: ScreenBehavior
     /// 建好后设为主屏、撤之前设回原来的主屏（最多一块，见 docs/how-it-works.md「设为主屏」）
     public var main: Bool
-    /// 提前准备的屏（设置里「提前准备虚拟屏」）：没人远程也在，给只在启动时认屏的远控
+    /// 提前准备的屏（设置里「提前准备虚拟屏」）：没人远程也在，给不随时认屏的远控（在它认屏之前就在）
     public var prepared: Bool
     /// 在手机上退出时只还原窗口、屏留着（见 DeskSet.dismissScreen）
     public var staysOnDismiss: Bool
