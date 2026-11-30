@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: f97709de-705a-489b-bb7a-7353b1fba51c
-  modified: 2026-11-30T18:40:00.000Z
+  modified: 2026-11-30T20:00:00.000Z
 ---
 
 **11-30 主人定接入**：适配层已抽好，多接一家无妨。连连控是上海控控科技有限公司的产品，英文名 AskLink；Mac 端 `/Applications/AskLink.app`（bundle `com.asklink.AskLink`，界面和 MCP 是同一个可执行文件 `AskLink`），本机 4.4.0。
@@ -16,16 +16,23 @@ metadata:
 - 按完整功能测，不讨论版本档位差异，这类事不写进任何文件
 - 对外中立：README 里和其他几家并列，只陈述事实
 
-**测试分工（半自动闭环）**：能全自动、反复跑的（连上、断开、重连，对应连接判定、建屏撤屏、断开时序，最容易出错）由我用 MCP 反复跑、拿日志核对；MCP 做不了的（选屏、看画面、手势）才请主人拿手机做简单操作，手势录一次做成回放夹具。主人：「你把 98% 都给做了，我再配合你做剩下的 2%」。
+**测试分工（半自动闭环）**：主人：「你把 98% 都给做了，我再配合你做剩下的 2%」。实际做法：连上、断开、重连、选屏、手势都用安卓模拟器跑（`scripts/dev/lab`，见 scripts/dev/README.md），拿日志核对；主人只在要真手机核对时上手（11-30 核对过单指滑）。往画面上点按、滑动会抢 Mac 光标，测手势前先问主人在不在用电脑。
 
 **MCP**（11-30 用 tools/list 查的）：`AskLink --mcp`，stdio，要主程序在跑；加进 Claude Code 用 `claude mcp add --scope user --transport stdio asklink -- "/Applications/AskLink.app/Contents/MacOS/AskLink" --mcp`。能发起、断开远程桌面会话，查会话状态，列设备；另有 AI 通道（远端 shell、传文件）。不能选显示器、不能发鼠标键盘触摸、不能截画面。本机连自己连不上（见下）。
 
+**进度（11-30）**：适配器做完、端到端验过，在分支 `asklink-adapter`（未合并、未推送）；README 三语已加连连控，图标 `remote-asklink.3cf3e6ce.png` 已传国内源（主人同意）；GitHub 简介还没改（要加「连连控 / AskLink」，随合并推送一起问）。合并前跑一轮 workflow 对抗性审查（11-30 起，4 个方向各 1 个 + 1 个核实者）。
+
+**主人 11-30 拍板**：
+- 手势：触控模式「按住再拖」交给 DirectTouch 成跟手滚动，放弃拖动选择。单指滑真机核对过确实不发（竖屏铺满也不发），是连连控的限制不是我们的取舍
+- 认屏：加 `ScreenDiscovery.perConnection`，照常连入时建屏，提示「重新连接 连连控 以识别新屏幕」，「提前准备虚拟屏」也列它。重连要在断开后 15 秒内（Snug 撤屏前），README 快速上手推荐开「提前准备」
+
 **实测结论在 `docs/remotes/asklink.md`，工具在 `scripts/dev/lab`（安卓模拟器当控制端，`.android-sdk` 不进 git）。** 这里只记会影响决定、容易记错的：
 - 推流日志和 UU 同一种（ScreenCaptureKit 进程内日志），已抽成共用的 CaptureLog/CaptureStreams/CaptureLogWatcher；连连控一路流同时带画面和声音
-- 判在场：layer 3 浮窗 + 推流；电源断言当控制端时也有，不能单用
+- 判在场：layer 3 浮窗 + 推流，推流为主；浮窗 11-30 两次（真机、模拟器）都没出，原因未查实；电源断言当控制端时也有，不能单用
+- 模拟器 `emu shot`：11-30 连着 Mac 主屏时一度全黑只有光标，切到 Snug 屏后画面正常，原因未查；关控制面板点右上角 × 疑似点穿到了 Snug 屏右上角的「型号」按钮（随后弹出型号面板，没改设置），改点面板外的空白处
 - **认屏只在连上那一刻**（11-30 第二次实测更正：第一次以为「切一次屏就出现」，那是撤掉的旧屏留在列表里的假象）：会话中新建的屏要重连才选得到；Monitor0 是主屏，设为主屏的 Snug 屏连上即进入
 - 每次连接回到「光标」模式；触控模式下单指滑不发（本地平移），按住 0.45 秒以上再拖才发左键拖动，按住约 1 秒发右键，双指只有慢滑才发滚轮（落在光标处、一格 30 像素、无惯性）
 - 不支持自连；它的日志在沙盒容器里，适配器不能读
 - 第一次测时 rec 挑错了进程（MCP 桥也叫 AskLink），lab 已改成只认不带参数的那个
 
-**How to apply:** 照 [[project-remote-adapter]] 的约定加 `RemoteAskLink`、`RemoteAskLinkSystem`；手势照 [[feedback-gestures-core]] 做到和 UU 一样；接 CrossDesk 的经验见 [[project-crossdesk]]；界面写法见 [[feedback-remotes-interchangeable]]。
+**How to apply:** 代码在 `Sources/Remotes/AskLink`，约定见 [[project-remote-adapter]]；连连控更新后先 `scripts/snug remote-check asklink`；浮窗为什么不出、比 3 秒还快的重连、退出正在看的屏后画面定格这几个边界写在 docs/remotes/asklink.md，有用户反馈时从那里接着查。界面写法见 [[feedback-remotes-interchangeable]]。

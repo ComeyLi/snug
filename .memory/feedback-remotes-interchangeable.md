@@ -13,7 +13,7 @@ UU远程 和 CrossDesk 是两个不同的适配器，界面要让人看出它们
 **Why:** Snug 的定位是给多家远控用的增强层（远控适配层就是为此抽的），界面写死一家会让另一家的用户以为不支持，也让接第三家时到处改文案。
 
 **How to apply:**
-- 界面提到远控时用 AppState.remoteNames：这次远程的那家，不在远程时是登记的全部（「UU远程、CrossDesk」）；放不下就用不点名的「远控」
+- 界面提到远控时用 AppState.remoteNames：这次远程的那家，不在远程时是登记的全部（「UU远程、CrossDesk、连连控」）；放不下就用不点名的「远控」
 - 只对某几家成立的说法（只在启动时认屏、连上先推主屏）做成 RemoteIdentity 的能力，按声明了的那几家点名，不写死
 - 例外：旧版「UU远程伴侣」是 Snug 前身，照旧点名
 - 改界面文字时 design/prototype 同步（见 [[project-ui-redesign]]），文字规矩见 [[feedback-ui-style]]

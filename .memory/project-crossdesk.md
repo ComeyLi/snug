@@ -13,6 +13,7 @@ metadata:
 **欠着的承诺**：kunkundi 在 kunkundi/crossdesk#200 回复「非常欢迎提交 PR」（热插拔与虚拟屏重新识别）；已在 #225 告知 Snug 已支持，并说了会按 #200 的思路提 PR。CrossDesk 显示器行为（带 v1.7.6 行号）、两轮真机录制、当时的工作清单都在已删的过程文档里：`git show a19034c:docs/remote-adapter/crossdesk/README.md`（第 3、4 节）。
 
 **#62（待看）**：手机上一直「正在取回远程画面」，列表里两个「Snug 手机屏」，选了却推来 Mac 桌面；形状像本机 11-23 那次 CrossDesk 换格（同一格改推同一位置的另一块屏）。11-24 请对方补材料；**11-26 对方已回**：传了 `Snug-crossdesk-check.zip`（飞牛网盘链接），另附截图问「调整分辨率会自动增加屏幕吗」，还没看、没回。疑点（未验证）：`CrossDeskSlots.unreachable` 假设重建的屏会排回原来的位置，可能该提示「重启 CrossDesk」时没提示。
+**还没看、没回的新 issue**（11-30 查）：#68 CrossDesk 下分辨率不显示 HiDPI（mingtian886，2.10.0）；#69 用 CrossDesk 连仍有一圈黑边（willimxp，iPad mini 7，CrossDesk 1.7.7-20261124、Snug 2.10.0，附截图）；#67 两块屏（手机、电脑）时 UU 和 CrossDesk 都可能拉不回远程画面（mingtian886，没给材料）。
 
 **已定**：
 - 手势必须和 UU 一样（[[feedback-gestures-core]]），前提是手机端选「绝对鼠标」；「相对鼠标」下不翻译。屏上的「手势未生效」提示手机实测出不来，主人定砍掉，README 写一句
