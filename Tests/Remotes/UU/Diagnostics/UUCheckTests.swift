@@ -36,8 +36,8 @@ private func snugLog(sessions: [Date] = [remoteStart], displays: [DisplayID] = [
         + displays.map { logLine(remoteStart, "「Snug 手机屏」#\($0) 已建好（540 宽）") }
 }
 
-private func facts(version: String? = UUCheck.verifiedVersion, server: UUCheck.Server? = UUCheck.Server(pid: serverPID, start: nil), servers: [String] = ["Contents/Helpers/UURemoteServer"],
-                   linkers: [String: [String]] = [UUCheck.captureFramework: ["Contents/Frameworks/libstreamer.dylib"]],
+private func facts(version: String? = UUCheck.verifiedVersion, server: CaptureCheck.Process? = CaptureCheck.Process(pid: serverPID, start: nil), servers: [String] = ["Contents/Helpers/UURemoteServer"],
+                   linkers: [String: [String]] = [CaptureCheck.framework: ["Contents/Frameworks/libstreamer.dylib"]],
                    capture: [CaptureLogRecord]?, snug: [String] = snugLog(), online: Set<DisplayID> = [],
                    now: ControllerTable? = .unrecognized) -> UUCheck.Facts {
     UUCheck.Facts(hours: 4, since: remoteStart - 4 * 3600, version: version, appRunning: true, server: server, serverExecutables: servers,
@@ -132,14 +132,14 @@ struct UUCheckTests {
             CaptureLogRecord(date: remoteStart, event: .captureStarted(stream: 1), processID: 100),
             CaptureLogRecord(date: restart + 60, event: .captureStarted(stream: 2), processID: 200),
         ]
-        let server = UUCheck.Server(pid: 200, start: restart)
+        let server = CaptureCheck.Process(pid: 200, start: restart)
         let items = UUCheck.evaluate(facts(server: server, capture: capture, snug: snugLog(sessions: [remoteStart, restart + 60])))
         #expect(items.first?.detail.hasSuffix("核对范围：UURemoteServer \(RemoteCheck.clock(restart)) 启动以来") == true)
         #expect(item("推流日志", in: items)?.detail == "推流开始 1 次、停止 0 次；Snug 记到的 1 次远程都对得上")
         // 新进程开推前没有屏描述：旧进程描述过的 79 不能带过来
         #expect(item("推流屏", in: items)?.status == .fail)
         // 新进程启动以来还没远程过：无从核对，不拿旧进程的记录凑
-        let idle = UUCheck.evaluate(facts(server: UUCheck.Server(pid: 300, start: restart + 7200), capture: capture))
+        let idle = UUCheck.evaluate(facts(server: CaptureCheck.Process(pid: 300, start: restart + 7200), capture: capture))
         #expect(item("推流日志", in: idle)?.status == .warn)
         #expect(item("推流日志", in: idle)?.detail.hasPrefix("UURemoteServer") == true)
     }

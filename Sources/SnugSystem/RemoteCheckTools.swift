@@ -1,4 +1,4 @@
-// 远控兼容自检（--check-remote）各家共用的取证工具：读 Snug 自己的日志、扫远控包里的程序、此刻在线的屏、写取证材料、收尾出报告。
+// 远控兼容自检（--check-remote）各家共用的取证工具：读 Snug 自己的日志、扫远控包里的程序、回看推流日志、进程启动时刻、此刻在线的屏、写取证材料、收尾出报告。
 // 判定在各家的纯逻辑目标里（UU 见 UUCheck，CrossDesk 见 CrossDeskCheck），条目与报告的写法见 SnugCore 的 RemoteCheck
 import AppKit
 import SnugCore
@@ -40,6 +40,65 @@ public enum RemoteCheckTools {
         scan.programs.sort()
         scan.hits = scan.hits.mapValues { $0.sorted() }
         return scan
+    }
+
+    /// scanBundle 找链接 ScreenCaptureKit 的程序用的字节串（框架的加载路径）
+    public static let captureNeedles = [CaptureCheck.framework: Data("/System/Library/Frameworks/\(CaptureCheck.framework).framework/".utf8)]
+    /// 上一次远程的原始日志从开始前这么久取起，最多取到开始后这么久（远程开头的连入、切屏最要紧，整场太长）
+    static let sessionLead: TimeInterval = 10
+    static let sessionSpan: TimeInterval = 300
+
+    /// 回看 hours 小时的推流日志：原文（写进取证材料）和解析出的记录；读不出来为 nil
+    public static func captureLog(_ source: CaptureSource, hours: Int) -> (text: String, records: [CaptureLogRecord])? {
+        guard let text = showLog(["--last", "\(hours)h", "--predicate", source.predicate]) else { return nil }
+        var buffer = CaptureLogLineBuffer(source)
+        return (text, buffer.feed(Data(text.utf8)) + buffer.finish())
+    }
+
+    /// Snug 记到的上一次远程前后，抓屏进程打的全部日志（不只推流那几类）；没有远程、读不出来为 nil
+    public static func lastSessionLog(_ source: CaptureSource, snug: SnugLogDigest, now: Date) -> String? {
+        guard let start = snug.sessionStarts.last else { return nil }
+        let end = min(snug.sessionEnds.first { $0 > start }.map { $0 + 15 } ?? now, start + sessionSpan)
+        return showLog(["--start", logTime(start - sessionLead), "--end", logTime(end), "--predicate", "process == \"\(source.process)\""])
+    }
+
+    /// 进程启动的时刻（内核记的）；读不到为 nil
+    public static func processStart(_ pid: pid_t) -> Date? {
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
+        return Date(timeIntervalSince1970: TimeInterval(info.pbi_start_tvsec) + TimeInterval(info.pbi_start_tvusec) / 1_000_000)
+    }
+
+    /// `log show … --style ndjson`；失败时在标准错误说明原因，返回 nil。
+    /// 标准错误并进同一根管子：分两根依次读的话，一根写满会把另一根卡死；解析只认 JSON 行，混进来的提示不影响
+    private static func showLog(_ arguments: [String]) -> String? {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/log")
+        process.arguments = ["show", "--style", "ndjson"] + arguments
+        let out = Pipe()
+        process.standardOutput = out
+        process.standardError = out
+        do {
+            try process.run()
+        } catch {
+            FileHandle.standardError.write(Data("log show 启动失败：\(error)\n".utf8))
+            return nil
+        }
+        let text = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else {
+            FileHandle.standardError.write(Data("log show 失败（状态 \(process.terminationStatus)）：\(text.suffix(500))\n".utf8))
+            return nil
+        }
+        return text
+    }
+
+    private static func logTime(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        return f.string(from: date)
     }
 
     /// 此刻在线的 Snug 的屏：设为主屏的那块常驻，建屏的日志可能早在回看之前
