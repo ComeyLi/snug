@@ -53,3 +53,6 @@ scripts/dev/lab rec stop <名>
 - 往远程画面上点按、滑动会变成 Mac 上真实的鼠标事件，和人手上的触控板抢同一个光标；测手势前确认主人不在用电脑。手势放在 `--probe-screens` 建的实验屏上做（铺满屏的图案窗口，点不到别的东西），手指别滑出画面范围
 - 每次换实验条件都要重新连接再看控制端的屏幕列表：有的远控列表只在连上时取一次，切屏、关开面板都不刷新
 - 开发版 Snug 建屏、挪窗口都是真的：用 `--probe-screens` 建的实验屏按 Ctrl-C（`pkill -INT`）撤
+- 远控的控制面板盖在画面上时，关面板别点它右上角的关闭：11-30 连连控疑似点穿到了画面后 Snug 屏右上角的按钮。点面板外的空白处
+- 连连控安卓端：`emu open ry.asklink.mobile/org.libsdl.app.Other.SplashActivity`；「Devices」页展开分组、点这台 Mac、点「Remote Control」即连上；控制面板在画面右下角齿轮，「Current Monitor」选屏，左下角切输入模式
+- 端到端（测试版 Snug 加模拟器）的步骤和这次的结果见 [连连控适配说明](../../docs/remotes/asklink.md#验证)
