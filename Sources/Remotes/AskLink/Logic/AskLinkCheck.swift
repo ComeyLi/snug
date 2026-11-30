@@ -52,8 +52,8 @@ package enum AskLinkCheck {
         var items = [RemoteCheck.installed(remote, version: version, verified: verifiedVersion, scope: scope.window)]
         items.append(process(facts))
         items.append(CaptureCheck.framework(linkers: facts.captureLinkers, remote: remote))
-        items += CaptureCheck.capture(scope, remote: remote, audio: AskLinkRemote.capture.audio, fallback: fallback)
-        if let item = CaptureCheck.detection(scope.snug, remote: remote, overlay: "浮窗", fallback: fallback) { items.append(item) }
+        items += CaptureCheck.capture(scope, fallback: fallback)
+        if let item = CaptureCheck.detection(scope, overlay: "浮窗", fallback: fallback) { items.append(item) }
         return items
     }
 

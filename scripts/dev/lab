@@ -14,7 +14,11 @@ CMDLINE_TOOLS=https://dl.google.com/android/repository/commandlinetools-mac-1564
 die() { print -u2 -- "❌ $*"; exit 1; }
 
 android_env() {
-  export JAVA_HOME=${JAVA_HOME:-$(/usr/libexec/java_home -v 17+ 2>/dev/null)} || die "要 Java 17 以上（brew install --cask temurin）"
+  # java_home -v 17+ 找不到合适的版本时会退回别的 JDK、照样返回成功，所以按 java -version 实际的主版本号判
+  local jh=${JAVA_HOME:-$(/usr/libexec/java_home 2>/dev/null)} major
+  major=$("$jh/bin/java" -version 2>&1 | sed -nE '1s/.*version "([0-9]+).*/\1/p')
+  (( ${major:-0} >= 17 )) || die "要 Java 17 以上（brew install --cask temurin），现在是：${major:-没有}"
+  export JAVA_HOME=$jh
   # SDK、AVD、adb 的用户目录都放在项目里，不碰 ~/.android
   export ANDROID_HOME=$SDK ANDROID_SDK_ROOT=$SDK ANDROID_USER_HOME=$SDK/user ANDROID_AVD_HOME=$SDK/user/avd ANDROID_EMULATOR_HOME=$SDK/user
   export PATH=$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$SDK/emulator:$PATH
@@ -94,6 +98,7 @@ cmd_rec() {
       [[ -n $pid ]] || die "$exe 没在运行"
       rm -rf $dir && mkdir -p $dir && print $pid > $dir/pid && touch $dir/run
       local key terms=()
+      # 前四类和正式解析的 CaptureLogParser.keywords（SnugCore/Remote/CaptureLog.swift）一致，另多录建过滤器、建流两类
       for key in "SCDisplay initWithDict:" "CaptureWithCompletionHandler:]" "addStreamOutput:type:" "SCStream dealloc]" "SCContentFilter initWith" "SCStream initWithFilter"; do
         terms+=("eventMessage CONTAINS \"$key\"")
       done

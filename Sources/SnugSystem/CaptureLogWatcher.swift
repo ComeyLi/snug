@@ -27,7 +27,8 @@ public final class CaptureLogWatcher {
     private var streams: CaptureStreams
     /// 回看还没做完：这期间收到的实时记录先攒在这里
     private var buffered: [CaptureLogRecord]?
-    private var serverPID: pid_t?
+    /// 推流状态是哪个抓屏进程的（换了进程就作废）
+    private var processID: pid_t?
 
     private var isRunning: Bool { process?.isRunning ?? false }
 
@@ -54,19 +55,19 @@ public final class CaptureLogWatcher {
     /// 此刻在不在推流、推的是哪块屏、这一轮开头列出的屏。监听没在跑，或刚启动、还在回看时都不知道
     public func sample(at date: Date) -> CaptureSample {
         guard isRunning, buffered == nil else { return .unknown }
-        noteServerProcess()
+        noteProcess()
         return streams.sample(at: date)
     }
 
     /// 抓屏进程换了（或没了），旧的推流状态作废
-    private func noteServerProcess() {
+    private func noteProcess() {
         let pid = currentProcess()
-        guard pid != serverPID else { return }
-        if serverPID != nil {
-            Log.warn("\(source.process) 进程变了（\(serverPID.map(String.init) ?? "-") → \(pid.map(String.init) ?? "没在运行")），推流状态重来")
+        guard pid != processID else { return }
+        if processID != nil {
+            Log.warn("\(source.process) 进程变了（\(processID.map(String.init) ?? "-") → \(pid.map(String.init) ?? "没在运行")），推流状态重来")
             streams = CaptureStreams(audio: source.audio)
         }
-        serverPID = pid
+        processID = pid
     }
 
     private func launch() {
@@ -111,7 +112,7 @@ public final class CaptureLogWatcher {
         launchedAt = Date()
         streams = CaptureStreams(audio: source.audio)
         buffered = []
-        serverPID = currentProcess()
+        processID = currentProcess()
         Log.info("\(remote) 推流日志监听已启动（log pid \(p.processIdentifier)\(failures > 0 ? "，第 \(failures) 次重启" : "")），回看 \(Self.replayWindow)")
         replay(generation: gen)
     }
@@ -138,37 +139,23 @@ public final class CaptureLogWatcher {
 
     /// 回看失败返回 nil：照常只靠实时日志
     nonisolated private static func readHistory(_ source: CaptureSource, remote: String) -> [CaptureLogRecord]? {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/log")
-        p.arguments = ["show", "--last", replayWindow, "--style", "ndjson", "--predicate", source.predicate]
-        let out = Pipe()
-        p.standardOutput = out
-        p.standardError = FileHandle.nullDevice
         do {
-            try p.run()
+            return try SystemLog.capture(source, last: replayWindow).records
         } catch {
-            Log.warn("\(remote) 推流日志回看启动失败：\(error)")
+            Log.warn("\(remote) 推流日志回看失败：\(error)")
             return nil
         }
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        p.waitUntilExit()
-        guard p.terminationStatus == 0 else {
-            Log.warn("\(remote) 推流日志回看失败（状态 \(p.terminationStatus)）")
-            return nil
-        }
-        var lines = CaptureLogLineBuffer(source)
-        return lines.feed(data) + lines.finish()
     }
 
     private func finishReplay(_ history: [CaptureLogRecord]?, generation gen: Int) {
         guard gen == generation, let live = buffered else { return }
         buffered = nil
-        streams = CaptureStreams.resumed(history: history ?? [], live: live, server: serverPID, audio: source.audio)
+        streams = CaptureStreams.resumed(history: history ?? [], live: live, process: processID, audio: source.audio)
         let now = Date()
         let summary = streams.isActive(at: now)
             ? "\(remote) 正在推流（屏 \(streams.streamingDisplay(at: now).map(String.init) ?? "未知")）" : "\(remote) 没在推流"
         // 只数当前进程的：上一个进程的记录不参与回放，日志里要看得出来
-        let mine = history.map { h in h.filter { serverPID != nil && $0.processID == serverPID }.count }
+        let mine = history.map { h in h.filter { processID != nil && $0.processID == processID }.count }
         Log.info("\(remote) 推流日志回看完成（\(history.map { "\($0.count) 条，当前 \(source.process) 的 \(mine ?? 0) 条" } ?? "失败，只看实时日志")）：\(summary)")
     }
 

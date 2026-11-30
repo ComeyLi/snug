@@ -16,7 +16,7 @@ struct AskLinkDriver: RemoteDriver {
     }
 
     func unreadable() -> RemoteObservation {
-        AskLinkSignals(overlayVisible: false, capture: .unknown).observation(online: nil)
+        AskLinkSignals(overlayVisible: false, capture: .unknown).observation(online: nil, main: nil)
     }
 
     func connected(controllers: [String]) -> RemoteObservation {
@@ -27,9 +27,9 @@ struct AskLinkDriver: RemoteDriver {
         signals(overlay: false, capture: [.displayDescribed(display), .captureStarted(stream: 1)])
     }
 
-    /// 连连控每次连接时列一次屏：连上那次开推前列出的就是控制端的屏幕列表
+    /// 连连控每次连接时列一次屏：连上那次开推前列出的就是控制端的屏幕列表（主屏取编号最小的那块）
     func reaching(listed: Set<DisplayID>, online: Set<DisplayID>) -> RemoteObservation? {
-        signals(overlay: true, capture: listed.sorted().map { .displayDescribed($0) } + [.captureStarted(stream: 1)], online: online)
+        signals(overlay: true, capture: listed.sorted().map { .displayDescribed($0) } + [.captureStarted(stream: 1)], online: online, main: online.min())
     }
 
     /// 触控模式（2026-11-30 安卓端实测，docs/remotes/asklink.md）：点按在落点发左键按下、20 毫秒后抬起；
@@ -57,10 +57,10 @@ struct AskLinkDriver: RemoteDriver {
     }
 
     /// 按顺序回放这几条推流事件，再在最后一条之后问推流状态
-    private func signals(overlay: Bool, capture events: [CaptureLogEvent], online: Set<DisplayID>? = nil) -> RemoteObservation {
+    private func signals(overlay: Bool, capture events: [CaptureLogEvent], online: Set<DisplayID>? = nil, main: DisplayID? = nil) -> RemoteObservation {
         let start = Date(timeIntervalSinceReferenceDate: 0)
         var streams = CaptureStreams(audio: AskLinkRemote.capture.audio)
         for (i, event) in events.enumerated() { streams.apply(CaptureLogRecord(date: start + Double(i) * 0.1, event: event)) }
-        return AskLinkSignals(overlayVisible: overlay, capture: streams.sample(at: start + 1)).observation(online: online)
+        return AskLinkSignals(overlayVisible: overlay, capture: streams.sample(at: start + 1)).observation(online: online, main: main)
     }
 }

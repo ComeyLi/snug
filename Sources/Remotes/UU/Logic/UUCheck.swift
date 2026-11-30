@@ -23,8 +23,8 @@ package enum UUCheck {
         package var server: CaptureCheck.Process?
         /// 包里叫 UURemoteServer 的程序（包内路径）
         package var serverExecutables: [String]
-        /// 框架名 → 链接它的程序（包内路径）
-        package var linkers: [String: [String]]
+        /// 链接 ScreenCaptureKit 的程序（包内路径）
+        package var captureLinkers: [String]
         /// 回看时间内 UURemoteServer 的推流事件；系统日志读不出来为 nil
         package var capture: [CaptureLogRecord]?
         /// Snug 日志的原文（滚动过的旧日志在前）
@@ -35,7 +35,7 @@ package enum UUCheck {
         package var controllersNow: ControllerTable?
 
         package init(hours: Int, since: Date, version: String?, appRunning: Bool, server: CaptureCheck.Process?, serverExecutables: [String],
-                    linkers: [String: [String]], capture: [CaptureLogRecord]?, snugLog: [String], onlineSnugDisplays: Set<DisplayID>,
+                    captureLinkers: [String], capture: [CaptureLogRecord]?, snugLog: [String], onlineSnugDisplays: Set<DisplayID>,
                     controllersNow: ControllerTable?) {
             self.hours = hours
             self.since = since
@@ -43,7 +43,7 @@ package enum UUCheck {
             self.appRunning = appRunning
             self.server = server
             self.serverExecutables = serverExecutables
-            self.linkers = linkers
+            self.captureLinkers = captureLinkers
             self.capture = capture
             self.snugLog = snugLog
             self.onlineSnugDisplays = onlineSnugDisplays
@@ -58,9 +58,9 @@ package enum UUCheck {
                                        snugLog: facts.snugLog, since: facts.since, hours: facts.hours, onlineSnugDisplays: facts.onlineSnugDisplays)
         var items = [RemoteCheck.installed(remote, version: version, verified: verifiedVersion, scope: scope.window)]
         items.append(process(facts))
-        items.append(CaptureCheck.framework(linkers: facts.linkers[CaptureCheck.framework] ?? [], remote: remote))
-        items += CaptureCheck.capture(scope, remote: remote, audio: UURemote.capture.audio, fallback: fallback)
-        if let item = CaptureCheck.detection(scope.snug, remote: remote, overlay: "提示窗口", fallback: fallback) {
+        items.append(CaptureCheck.framework(linkers: facts.captureLinkers, remote: remote))
+        items += CaptureCheck.capture(scope, fallback: fallback)
+        if let item = CaptureCheck.detection(scope, overlay: "提示窗口", fallback: fallback) {
             items.append(item)
         }
         if let item = controllers(scope.snug, now: facts.controllersNow) { items.append(item) }

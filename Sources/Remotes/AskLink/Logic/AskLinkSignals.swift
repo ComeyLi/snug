@@ -18,17 +18,21 @@ package struct AskLinkSignals: Equatable, Sendable, CustomStringConvertible {
     /// 任一路给出了在场的正面证据。推流「不知道」（日志监听没在跑、还在回看）不算缺席的证据
     package var isPresent: Bool { overlayVisible || capture.active == true }
 
-    /// 交给核心的中性观测。online：此刻在线的屏，读不到为 nil（不在场时不用读）
-    package func observation(online: Set<DisplayID>?) -> RemoteObservation {
+    /// 交给核心的中性观测。online：此刻在线的屏，读不到为 nil（不在场时不用读）；main：此刻的主屏
+    package func observation(online: Set<DisplayID>?, main: DisplayID?) -> RemoteObservation {
         RemoteObservation(present: isPresent, controllers: [], streamedDisplay: capture.display, evidence: description,
-                          unreachableDisplays: unreachable(online: online))
+                          unreachableDisplays: unreachable(online: online, main: main))
     }
 
-    /// 连上那一刻没列出、此刻在线的屏：控制端的屏幕列表是连上时定的，这次连接选不到它们。
-    /// 没在连着（下次连上会重新列）、不知道连上时列了哪些、读不到在线的屏时为 nil
-    func unreachable(online: Set<DisplayID>?) -> Set<DisplayID>? {
+    /// 这次连接选不到的屏。控制端的屏幕列表连上时就定了块数（那一刻列出几块就几项），
+    /// 选第 N 项时 Mac 端按此刻的顺序取第 N 块：主屏在前，其余按编号从小到大（2026-11-30 实测：撤掉 Monitor2 那块、另建一块再选 Monitor2，推的是新建的）。
+    /// 所以排在块数之外的选不到；正在推的那块显然选得到。没在连着（下次连上会重新列）、不知道连上时列了几块、读不到在线的屏时为 nil
+    func unreachable(online: Set<DisplayID>?, main: DisplayID?) -> Set<DisplayID>? {
         guard isPresent, let listed = capture.listed, let online else { return nil }
-        return online.subtracting(listed)
+        let order = online.sorted { ($0 == main ? 0 : 1, $0) < ($1 == main ? 0 : 1, $1) }
+        var reachable = Set(order.prefix(listed.count))
+        if let shown = capture.display { reachable.insert(shown) }
+        return online.subtracting(reachable)
     }
 
     /// 写进连入、断开日志；自检按 CaptureCheck.signals(in:) 读回 overlay、capture 两项，改写法时和往返测试一起改

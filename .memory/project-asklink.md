@@ -20,7 +20,7 @@ metadata:
 
 **MCP**（11-30 用 tools/list 查的）：`AskLink --mcp`，stdio，要主程序在跑；加进 Claude Code 用 `claude mcp add --scope user --transport stdio asklink -- "/Applications/AskLink.app/Contents/MacOS/AskLink" --mcp`。能发起、断开远程桌面会话，查会话状态，列设备；另有 AI 通道（远端 shell、传文件）。不能选显示器、不能发鼠标键盘触摸、不能截画面。本机连自己连不上（见下）。
 
-**进度（11-30）**：适配器做完、端到端验过，在分支 `asklink-adapter`（未合并、未推送）；README 三语已加连连控，图标 `remote-asklink.3cf3e6ce.png` 已传国内源（主人同意）；GitHub 简介还没改（要加「连连控 / AskLink」，随合并推送一起问）。合并前跑一轮 workflow 对抗性审查（11-30 起，4 个方向各 1 个 + 1 个核实者）。
+**进度（11-30）**：适配器做完、端到端验过，在分支 `asklink-adapter`（未合并、未推送）；README 三语已加连连控，图标 `remote-asklink.3cf3e6ce.png` 已传国内源（主人同意）；GitHub 简介还没改（要加「连连控 / AskLink」，随合并推送一起问）。11-30 跑过一轮 workflow 对抗性审查（4 个方向各 1 个 + 1 个核实者，26 条），修了：选不到的屏改按块数和顺序推算（原来集合相减会误报）、回看从一轮中途接上时块数记为不知道、日志回看合成 SystemLog、门禁也查界面名、契约补 perConnection 没人连着不报；同一次连接里停推超过 3 秒会多算块数，定为已知边界。
 
 **主人 11-30 拍板**：
 - 手势：触控模式「按住再拖」交给 DirectTouch 成跟手滚动，放弃拖动选择。单指滑真机核对过确实不发（竖屏铺满也不发），是连连控的限制不是我们的取舍

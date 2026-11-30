@@ -37,11 +37,11 @@ private func snugLog(sessions: [Date] = [remoteStart], displays: [DisplayID] = [
 }
 
 private func facts(version: String? = UUCheck.verifiedVersion, server: CaptureCheck.Process? = CaptureCheck.Process(pid: serverPID, start: nil), servers: [String] = ["Contents/Helpers/UURemoteServer"],
-                   linkers: [String: [String]] = [CaptureCheck.framework: ["Contents/Frameworks/libstreamer.dylib"]],
+                   linkers: [String] = ["Contents/Frameworks/libstreamer.dylib"],
                    capture: [CaptureLogRecord]?, snug: [String] = snugLog(), online: Set<DisplayID> = [],
                    now: ControllerTable? = .unrecognized) -> UUCheck.Facts {
     UUCheck.Facts(hours: 4, since: remoteStart - 4 * 3600, version: version, appRunning: true, server: server, serverExecutables: servers,
-                  linkers: linkers, capture: capture, snugLog: snug, onlineSnugDisplays: online, controllersNow: now)
+                  captureLinkers: linkers, capture: capture, snugLog: snug, onlineSnugDisplays: online, controllersNow: now)
 }
 
 private func item(_ title: String, in items: [RemoteCheck.Item]) -> RemoteCheck.Item? { items.first { $0.title == title } }
@@ -74,7 +74,7 @@ struct UUCheckTests {
     func binaries() throws {
         let capture = try records("2224")
         #expect(item("后台进程", in: UUCheck.evaluate(facts(servers: [], capture: capture)))?.status == .fail)
-        #expect(item("推流框架", in: UUCheck.evaluate(facts(linkers: [:], capture: capture)))?.status == .fail)
+        #expect(item("推流框架", in: UUCheck.evaluate(facts(linkers: [], capture: capture)))?.status == .fail)
     }
 
     @Test("Snug 记到了远程，UU 日志里却没有可认的推流开始：日志写法变了")

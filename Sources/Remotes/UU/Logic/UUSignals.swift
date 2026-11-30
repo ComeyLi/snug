@@ -30,5 +30,4 @@ package struct UUSignals: Equatable, Sendable, CustomStringConvertible {
         let capture = captureActive.map { $0 ? "是" : "否" } ?? "未知"
         return "overlay=\(overlayVisible ? "是" : "否") 控制端=\(controllers) capture=\(capture)"
     }
-
 }

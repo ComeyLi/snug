@@ -5,7 +5,7 @@ import Foundation
 
 public enum CaptureCheck {
     /// 抓屏用的框架：推流日志里的屏描述、登记输出、开推、停止与释放都是它打的（见 CaptureLog）
-    public static let framework = "ScreenCaptureKit"
+    public static let frameworkName = "ScreenCaptureKit"
     /// Snug 记到的远程开始，前后这么久内日志里有推流开始，就算对上
     static let matchWindow: TimeInterval = 15
 
@@ -24,6 +24,8 @@ public enum CaptureCheck {
     /// 实际拿来核对的那一段：只认此刻的抓屏进程。远控一更新就换进程，更新前的远程不能替新版本作证
     /// （正式运行也只认当前进程的推流记录，见 CaptureStreams.resumed）
     public struct Scope: Sendable {
+        public let remote: RemoteIdentity
+        public let source: CaptureSource
         /// 此刻的进程打的推流记录；日志读不出来为 nil
         public var capture: [CaptureLogRecord]?
         /// 从核对起点之后的 Snug 日志摘出来的，屏编号并上此刻在线的 Snug 屏
@@ -34,6 +36,8 @@ public enum CaptureCheck {
         /// capture：回看时间内的推流记录（没在运行时不筛进程）；onlineSnugDisplays：设为主屏的那块常驻，建屏的日志可能早在回看之前
         public init(remote: RemoteIdentity, source: CaptureSource, process: Process?, capture: [CaptureLogRecord]?,
                     snugLog: [String], since: Date, hours: Int, onlineSnugDisplays: Set<DisplayID>) {
+            self.remote = remote
+            self.source = source
             let restarted = process?.start.flatMap { $0 > since ? $0 : nil }
             window = restarted.map { "\(source.process) \(RemoteCheck.clock($0)) 启动以来" } ?? "最近 \(hours) 小时"
             self.capture = capture.map { records in process.map { p in records.filter { $0.processID == p.pid } } ?? records }
@@ -46,13 +50,14 @@ public enum CaptureCheck {
     public static func framework(linkers: [String], remote: RemoteIdentity) -> RemoteCheck.Item {
         guard !linkers.isEmpty else {
             return RemoteCheck.Item(status: .fail, title: "推流框架",
-                        detail: "没有程序链接 \(framework)：\(remote.logName) 可能换了抓屏方式，推流日志会消失，连接检测与推流屏判断随之失效")
+                        detail: "没有程序链接 \(frameworkName)：\(remote.logName) 可能换了抓屏方式，推流日志会消失，连接检测与推流屏判断随之失效")
         }
-        return RemoteCheck.Item(status: .ok, title: "推流框架", detail: "\(framework)：\(linkers.joined(separator: "、"))")
+        return RemoteCheck.Item(status: .ok, title: "推流框架", detail: "\(frameworkName)：\(linkers.joined(separator: "、"))")
     }
 
     /// 推流日志能不能认出推流的开始，以及推的是哪块屏。fallback：推流信号没了还剩哪几路（「提示窗口与控制端表格」）
-    public static func capture(_ scope: Scope, remote: RemoteIdentity, audio: CaptureAudio, fallback: String) -> [RemoteCheck.Item] {
+    public static func capture(_ scope: Scope, fallback: String) -> [RemoteCheck.Item] {
+        let remote = scope.remote, audio = scope.source.audio
         guard let records = scope.capture else {
             return [RemoteCheck.Item(status: .warn, title: "推流日志", detail: "读不出系统日志（log show 失败），推流相关各项无从核对")]
         }
@@ -96,7 +101,7 @@ public enum CaptureCheck {
         let list = seen.map { "#\($0)" }.joined(separator: "、")
         guard !missingSound else {
             return RemoteCheck.Item(status: .warn, title: "推流屏",
-                        detail: "推过 \(list)；没认出 \(remote.logName) 的声音流（登记声音输出的那句日志）：远程开头会把它挂的主屏当成在看的屏（关了声音时也会这样）")
+                        detail: "推过 \(list)；没认出 \(remote.logName) 的声音流（登记声音输出的那句日志）：远程开头会把它挂的主屏当成在看的屏（\(remote.logName) 关了声音时也会这样）")
         }
         let mine = seen.filter(snug.contains)
         guard !mine.isEmpty else {
@@ -125,7 +130,8 @@ public enum CaptureCheck {
     /// Snug 连入时覆盖窗口和推流两路亮了哪几路。推流信号「未知」是 Snug 刚启动、日志监听还没回看完，不算远控的事。
     /// 远程过、日志里却一次连入都认不出，多半是 Snug 自己的日志写法改了：报出来，不悄悄略过这一项。
     /// overlay：覆盖窗口在报告里的叫法（「提示窗口」）。信号快照按 signals(in:) 读回
-    public static func detection(_ snug: SnugLogDigest, remote: RemoteIdentity, overlay: String, fallback: String) -> RemoteCheck.Item? {
+    public static func detection(_ scope: Scope, overlay: String, fallback: String) -> RemoteCheck.Item? {
+        let snug = scope.snug, remote = scope.remote
         let all = snug.detections
         let logged = all.compactMap { signals(in: $0.evidence) }
         let sessions = snug.sessionStarts.count

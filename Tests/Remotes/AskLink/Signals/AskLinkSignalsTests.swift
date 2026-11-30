@@ -16,20 +16,33 @@ struct AskLinkSignalsTests {
         #expect(!AskLinkSignals(overlayVisible: false, capture: .unknown).isPresent)
     }
 
-    @Test("观测：推的屏照交；认不出控制端；选不到的屏是连上时没列出、此刻在线的")
+    @Test("观测：推的屏照交；认不出控制端；选不到的屏是此刻顺序里排在连上时块数之外的（主屏在前，其余按编号）")
     func observation() {
-        let o = AskLinkSignals(overlayVisible: false, capture: streaming).observation(online: [1, 5, 57, 58])
+        let o = AskLinkSignals(overlayVisible: false, capture: streaming).observation(online: [1, 5, 57, 58], main: 1)
         #expect(o.present && o.controllers.isEmpty && o.streamedDisplay == 57)
         #expect(o.unreachableDisplays == [58])
-        #expect(AskLinkSignals(overlayVisible: false, capture: streaming).observation(online: [1, 57]).unreachableDisplays == [])
+        #expect(AskLinkSignals(overlayVisible: false, capture: streaming).observation(online: [1, 57], main: 1).unreachableDisplays == [])
+        // 设为主屏的 Snug 屏排第一：连上时列了 3 块，主屏 60 加上 1、5 就满了
+        let snugMain = CaptureSample(active: true, display: 60, listed: [1, 5, 60])
+        #expect(AskLinkSignals(overlayVisible: false, capture: snugMain).observation(online: [1, 5, 58, 60], main: 60).unreachableDisplays == [58])
+    }
+
+    @Test("撤掉一块列出的屏、再建一块：控制端按顺序取，新屏顶上那一项选得到（夹具 0225 的 02:28:40：列出 54、1、5，撤 54 建 55，选 Monitor2 推 55）")
+    func replacedScreenIsReachable() {
+        let after = CaptureSample(active: true, display: 55, listed: [54, 1, 5])
+        #expect(AskLinkSignals(overlayVisible: false, capture: after).observation(online: [1, 5, 55], main: 1).unreachableDisplays == [])
+        #expect(AskLinkSignals(overlayVisible: false, capture: after).observation(online: [1, 5, 55, 60], main: 1).unreachableDisplays == [60])
+        // 正在推的那块一定选得到，哪怕按顺序排在块数之外
+        let shown = CaptureSample(active: true, display: 60, listed: [1, 5])
+        #expect(AskLinkSignals(overlayVisible: false, capture: shown).observation(online: [1, 5, 58, 60], main: 1).unreachableDisplays == [58])
     }
 
     @Test("选不到的屏不知道或不用报：没在连着（下次连上会重新列）、不知道连上时列了哪些、读不到在线的屏")
     func unreachableUnknown() {
-        #expect(AskLinkSignals(overlayVisible: false, capture: stopped).observation(online: [1, 58]).unreachableDisplays == nil)
+        #expect(AskLinkSignals(overlayVisible: false, capture: stopped).observation(online: [1, 58], main: 1).unreachableDisplays == nil)
         let overlayOnly = AskLinkSignals(overlayVisible: true, capture: CaptureSample(active: false, display: nil, listed: nil))
-        #expect(overlayOnly.observation(online: [1, 58]).unreachableDisplays == nil)
-        #expect(AskLinkSignals(overlayVisible: false, capture: streaming).observation(online: nil).unreachableDisplays == nil)
+        #expect(overlayOnly.observation(online: [1, 58], main: 1).unreachableDisplays == nil)
+        #expect(AskLinkSignals(overlayVisible: false, capture: streaming).observation(online: nil, main: nil).unreachableDisplays == nil)
     }
 
     @Test("往返：信号快照写进日志再读回，浮窗和推流两路对得上", arguments: [true, false] as [Bool])

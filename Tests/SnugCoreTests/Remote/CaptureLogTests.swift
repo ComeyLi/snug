@@ -178,6 +178,20 @@ struct CaptureLogTests {
         #expect(s.listedAtStart(at: start + 1) == nil)
     }
 
+    @Test("回看从一轮推流的中途接上：先看到表里没有的流停了，宽限内接着开推的是切屏，这一轮列出的屏不知道；停够宽限再开推的才是新一轮")
+    func listedUnknownWhenJoinedMidRun() {
+        // 形状取自连连控夹具 0225 的开头：先停掉回看之前开的流，列一遍屏，0.47 秒后开推
+        let start = ts("02:26:11.481")
+        var s = CaptureStreams(audio: .withPicture)
+        s.feed(start, [(0, .captureStopped(stream: 9)), (0.3, .displayDescribed(54)), (0.3, .displayDescribed(1)),
+                       (0.3, .displayDescribed(5)), (0.35, .displayDescribed(5)), (0.47, .captureStarted(stream: 1))])
+        #expect(s.isActive(at: start + 1) && s.streamingDisplay(at: start + 1) == 5)
+        #expect(s.listedAtStart(at: start + 1) == nil)
+        s.feed(start, [(10, .captureStopped(stream: 1)), (20, .displayDescribed(1)), (20, .displayDescribed(58)),
+                       (20.05, .displayDescribed(1)), (20.1, .captureStarted(stream: 2))])
+        #expect(s.listedAtStart(at: start + 21) == [1, 58])
+    }
+
     @Test("先开新画面、过几秒才停旧的（#56）：开推那一刻就认出新屏，旧的停了也一直算在推")
     func newPictureBeforeOldStops() {
         // 时刻取自 #56：19:06:51 画面开在外接屏 3，57.382 为电脑屏 152 开推，19:07:02.516 才停旧的
@@ -231,11 +245,11 @@ struct CaptureLogTests {
             CaptureLogRecord(date: d + 600.5, event: .displayDescribed(5)),
             CaptureLogRecord(date: d + 600.6, event: .captureStarted(stream: 2)),
         ]
-        let s = CaptureStreams.resumed(history: history, live: live, server: 100, audio: .separateStream)
+        let s = CaptureStreams.resumed(history: history, live: live, process: 100, audio: .separateStream)
         #expect(s.isActive(at: d + 700))
         #expect(s.streamingDisplay(at: d + 700) == 5)
         // 没有回放时（回看失败）只靠实时日志
-        #expect(CaptureStreams.resumed(history: [], live: Array(live.prefix(1)), server: 100, audio: .separateStream).isActive(at: d + 700) == false)
+        #expect(CaptureStreams.resumed(history: [], live: Array(live.prefix(1)), process: 100, audio: .separateStream).isActive(at: d + 700) == false)
     }
 
     @Test("回放只认此刻的抓屏进程：上一个进程崩溃前开的推流不算；抓屏进程没在运行、读不到进程号的都不认")
@@ -247,8 +261,8 @@ struct CaptureLogTests {
             CaptureLogRecord(date: d + 0.1, event: .captureStarted(stream: 1), processID: 100),
         ]
         let later = d + 600
-        func resumed(_ history: [CaptureLogRecord], _ server: pid_t?) -> Bool {
-            CaptureStreams.resumed(history: history, live: [], server: server, audio: .withPicture).isActive(at: later)
+        func resumed(_ history: [CaptureLogRecord], _ process: pid_t?) -> Bool {
+            CaptureStreams.resumed(history: history, live: [], process: process, audio: .withPicture).isActive(at: later)
         }
         #expect(!resumed(crashed, 200))
         #expect(!resumed(crashed, nil))

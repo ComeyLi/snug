@@ -45,7 +45,7 @@ Snug 通过适配器对接远控。可参考 [UU远程](uu.md)、[CrossDesk](cro
    - 注入事件的进程和自家界面是同一个可执行文件时（RustDesk 就是），先照上文「不在端口里的」一段改核心和系统层
    - 内部类型用 `package`，不用 `public`
 4. **登记**：`Sources/Snug/App/Remotes.swift` import `RemoteRustDeskSystem`，`all` 加一行 `Entry(adapter: RustDeskRemoteAdapter.self, dump: …, check: …)`，`dump`、`check` 是 `--dump-remote`、`--check-remote` 的实现（UU 见 `UUDump.run`、`UUCheckRun.run`）。登记顺序即两家同时报在场时的归属顺序
-5. **契约测试**：`Tests/RemoteContractTests/Drivers/RustDeskDriver.swift`，照 `UUDriver` 实现 `RemoteDriver`（协议在 `RemoteDriver.swift`），把空闲、读不到、连入、推流几种情形翻译成它的原始信号，经它自己的映射交出观测；`reaching` 交出它启动时认到、此刻在线的是给定两组屏时的观测（随时认新屏的返回 nil）；`touchEvents` 交出手机上点、长按松手、长按拖、单指滑在这家注入成什么样的原始指针事件；远控的手机端做不到标准结果的（连连控单指滑不发），在 `outcome` 里照实声明并注明实测出处。放进 `RemoteDriver.swift` 里的 `drivers`
+5. **契约测试**：`Tests/RemoteContractTests/Drivers/RustDeskDriver.swift`，照 `UUDriver` 实现 `RemoteDriver`（协议在 `RemoteDriver.swift`），把空闲、读不到、连入、推流几种情形翻译成它的原始信号，经它自己的映射交出观测；`reaching` 交出它上次认屏（启动时、连上时）认到 listed、此刻在线的是 online 时的观测（随时认新屏的返回 nil）；`touchEvents` 交出手机上点、长按松手、长按拖、单指滑在这家注入成什么样的原始指针事件；远控的手机端做不到标准结果的（连连控单指滑不发），在 `outcome` 里照实声明并注明实测出处。放进 `RemoteDriver.swift` 里的 `drivers`
 6. **验收**：
    - `scripts/snug check` 全绿
    - `swift build && "$(swift build --show-bin-path)/Snug" --dump-remote rustdesk`（日志名，大小写都行），看读得到信号
@@ -65,7 +65,7 @@ Snug 通过适配器对接远控。可参考 [UU远程](uu.md)、[CrossDesk](cro
 
 `scripts/snug check` 在构建之前先查：
 
-- 核心（`SnugCore`）、系统层（`SnugSystem`）、核心测试的代码行不出现任何一家远控的名字：名字取 `Sources/Remotes` 下的目录名，按子串查，大小写都算。出处写在单独一行的注释里（`//`、`///`），跟在代码后面的注释也会被拦。撞上和远控无关的子串（`UUID`、Cursor 的 bundle `com.todesktop…`），加进 `scripts/snug` 里 `check_remote_boundaries` 的放行表 `allowed` 并写明是谁。bundle、进程名里不带这个名字的，门禁认不出，靠审查
+- 核心（`SnugCore`）、系统层（`SnugSystem`）、核心测试的代码行不出现任何一家远控的名字：名字取 `Sources/Remotes` 下的目录名和各家身份里的界面名（`displayName`），按子串查，大小写都算。出处写在单独一行的注释里（`//`、`///`），跟在代码后面的注释也会被拦。撞上和远控无关的子串（`UUID`、Cursor 的 bundle `com.todesktop…`），加进 `scripts/snug` 里 `check_remote_boundaries` 的放行表 `allowed` 并写明是谁。bundle、进程名里不带这个名字的，门禁认不出，靠审查
 - 只有 `Sources/Snug/App/Remotes.swift` 能 import 适配器（`@testable`、`@preconcurrency`、`internal import` 等写法同样算，只认行首的 import 语句）；核心测试只用假远控
 - 适配器的纯逻辑只 import Foundation 和 SnugCore，目标只依赖 SnugCore
 - 声明的测试目标与 `Tests/` 下的目录一一对应（`Package.swift` 交给 SwiftPM 解析，不限写法）

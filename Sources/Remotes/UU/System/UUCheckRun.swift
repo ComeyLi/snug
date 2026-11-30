@@ -18,9 +18,9 @@ package enum UUCheckRun {
         let bundle = installed?.url, version = installed?.version
         let scan = bundle.map { RemoteCheckTools.scanBundle($0, for: RemoteCheckTools.captureNeedles) }
         let servers = scan?.programs.filter { ($0 as NSString).lastPathComponent == UURemote.serverProcess } ?? []
-        let linkers = scan?.hits ?? [:]
+        let linkers = scan?.hits[CaptureCheck.frameworkName] ?? []
         files["uu-binaries.txt"] = ([bundle.map { "UU远程：\($0.path)（\(version ?? "版本未知")）" } ?? "UU远程：没装"]
-            + linkers.sorted { $0.key < $1.key }.map { "\($0.key)：\($0.value.joined(separator: "、"))" }
+            + ["\(CaptureCheck.frameworkName)：\(linkers.joined(separator: "、"))"]
             + ["\(UURemote.serverProcess)：\(servers.joined(separator: "、"))"]).joined(separator: "\n")
 
         let captureLog = RemoteCheckTools.captureLog(UURemote.capture, hours: hours)
@@ -42,7 +42,7 @@ package enum UUCheckRun {
         let server = UURemoteApp.serverPID().map { CaptureCheck.Process(pid: $0, start: RemoteCheckTools.processStart($0)) }
 
         let facts = UUCheck.Facts(hours: hours, since: since, version: version, appRunning: pid != nil, server: server,
-                                  serverExecutables: servers, linkers: linkers, capture: captureLog?.records, snugLog: snugLines.map(String.init),
+                                  serverExecutables: servers, captureLinkers: linkers, capture: captureLog?.records, snugLog: snugLines.map(String.init),
                                   onlineSnugDisplays: RemoteCheckTools.onlineSnugDisplays(), controllersNow: table)
         return RemoteCheckTools.conclude(UUCheck.evaluate(facts), remote: UURemote.identity, hours: hours, at: now, files: files)
     }

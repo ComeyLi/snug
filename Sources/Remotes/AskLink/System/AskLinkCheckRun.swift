@@ -18,9 +18,9 @@ package enum AskLinkCheckRun {
         let bundle = installed?.url, version = installed?.version
         let scan = bundle.map { RemoteCheckTools.scanBundle($0, for: RemoteCheckTools.captureNeedles) }
         let executables = scan?.programs.filter { ($0 as NSString).lastPathComponent == AskLinkRemote.process } ?? []
-        let linkers = scan?.hits[CaptureCheck.framework] ?? []
+        let linkers = scan?.hits[CaptureCheck.frameworkName] ?? []
         files["asklink-binaries.txt"] = [bundle.map { "连连控：\($0.path)（\(version ?? "版本未知")）" } ?? "连连控：没装",
-                                         "\(CaptureCheck.framework)：\(linkers.joined(separator: "、"))",
+                                         "\(CaptureCheck.frameworkName)：\(linkers.joined(separator: "、"))",
                                          "\(AskLinkRemote.process)：\(executables.joined(separator: "、"))"].joined(separator: "\n")
 
         let captureLog = RemoteCheckTools.captureLog(AskLinkRemote.capture, hours: hours)

@@ -76,6 +76,9 @@ public struct CaptureStreams: Sendable {
             describedSinceStart = []
             streams[stream] = Stream(display: lastDescribed, sound: soundOutputs.remove(stream) != nil, started: record.date)
         case .captureStopped(let stream), .released(let stream):
+            // 表里没有的流是回看范围之前开推的（回看从一轮推流的中途接上）：记一路占位，
+            // 宽限内接着开推的仍算这一轮，这一轮开头列出的屏就是不知道，不拿中途切屏时的那遍枚举充数
+            if streams[stream] == nil { streams[stream] = Stream(display: nil, sound: false, started: .distantPast) }
             // 停和释放各打一句（停有时还重复一句），按第一句算
             if streams[stream]?.stopped == nil { streams[stream]?.stopped = record.date }
         }
@@ -90,7 +93,7 @@ public struct CaptureStreams: Sendable {
         streams.values.filter { $0.alive(at: now) && carriesPicture($0) }.max { $0.started < $1.started }?.display
     }
 
-    /// 这一轮推流开头那次开推前列出的屏；没在推、开头那次没看到列屏（比回看的范围还早）时为 nil
+    /// 这一轮推流开头那次开推前列出的屏；没在推、这一轮的开头没看到（比回看的范围还早）时为 nil
     public func listedAtStart(at now: Date) -> Set<DisplayID>? {
         guard isActive(at: now), let runListing, !runListing.isEmpty else { return nil }
         return runListing
@@ -106,11 +109,11 @@ public struct CaptureStreams: Sendable {
 
     /// 日志监听（重新）启动时：先按时间回放启动前的日志（有的流整次远程只开推一次，不回放就以为没在推），
     /// 再接上启动后收到的；两段重叠的部分按时间去掉。
-    /// 启动前的日志只认 server（此刻的抓屏进程）打的：进程崩溃时不留停流日志，上一个进程开的流
-    /// 永远等不到「停」，放进来会一直算推流中。server 为 nil（没在运行）时启动前的日志一条不认
-    public static func resumed(history: [CaptureLogRecord], live: [CaptureLogRecord], server: pid_t?, audio: CaptureAudio) -> CaptureStreams {
+    /// 启动前的日志只认 process（此刻的抓屏进程）打的：进程崩溃时不留停流日志，上一个进程开的流
+    /// 永远等不到「停」，放进来会一直算推流中。process 为 nil（没在运行）时启动前的日志一条不认
+    public static func resumed(history: [CaptureLogRecord], live: [CaptureLogRecord], process: pid_t?, audio: CaptureAudio) -> CaptureStreams {
         var streams = CaptureStreams(audio: audio)
-        for r in history where server != nil && r.processID == server { streams.apply(r) }
+        for r in history where process != nil && r.processID == process { streams.apply(r) }
         let after = history.last?.date ?? .distantPast
         for r in live where r.date > after { streams.apply(r) }
         return streams

@@ -27,7 +27,7 @@ struct AskLinkCaptureLogTests {
     func replay0225() throws {
         let s = try replay("0225", at: ["02:26:20.000", "02:27:09.600", "02:27:09.700", "02:27:30.000", "02:28:00.000",
                                         "02:28:40.000", "02:29:50.000", "02:36:35.300"])
-        #expect(s["02:26:20.000"]?.display == 5)
+        #expect(s["02:26:20.000"] == CaptureSample(active: true, display: 5, listed: nil))   // 录制从连接中途开始：连上时列了哪些不知道
         #expect(s["02:27:09.600"]?.active == true)     // 06.677 + 3 = 09.677
         #expect(s["02:27:09.700"] == CaptureSample(active: false, display: nil, listed: nil))
         #expect(s["02:27:30.000"] == CaptureSample(active: true, display: 1, listed: [54, 1, 5]))

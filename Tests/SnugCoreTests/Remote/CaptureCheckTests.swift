@@ -4,7 +4,6 @@ import Testing
 
 // 走 ScreenCaptureKit 的远控共用的自检条目，用假远控「甲」和假抓屏进程 Recorder。各家真实日志的核对在各自的自检测试里
 
-private let source = CaptureSource(process: "Recorder", audio: .withPicture)
 private let since = Date(timeIntervalSince1970: 1_795_000_000)
 
 private func snugLog(_ lines: [String]) -> [String] {
@@ -14,8 +13,9 @@ private func snugLog(_ lines: [String]) -> [String] {
     return lines.enumerated().map { "[\(f.string(from: since + 60 + Double($0.offset)))] [info] \($0.element)" }
 }
 
-private func scope(_ records: [CaptureLogRecord]?, log: [String] = [], process: CaptureCheck.Process? = nil) -> CaptureCheck.Scope {
-    CaptureCheck.Scope(remote: fakeRemote, source: source, process: process, capture: records, snugLog: snugLog(log), since: since, hours: 4,
+private func scope(_ records: [CaptureLogRecord]?, log: [String] = [], process: CaptureCheck.Process? = nil,
+                   audio: CaptureAudio = .withPicture) -> CaptureCheck.Scope {
+    CaptureCheck.Scope(remote: fakeRemote, source: CaptureSource(process: "Recorder", audio: audio), process: process, capture: records, snugLog: snugLog(log), since: since, hours: 4,
                        onlineSnugDisplays: [])
 }
 
@@ -40,13 +40,13 @@ struct CaptureCheckTests {
             CaptureLogRecord(date: start + 30, event: .captureStopped(stream: 1), processID: 100),
         ]
         let log = ["检测到 甲 连入（overlay=否 capture=是 距上次在场 0.00s）", "会话：开始（控制端 读不到名字）"]
-        let items = CaptureCheck.capture(scope(records, log: log), remote: fakeRemote, audio: .withPicture, fallback: "浮窗")
+        let items = CaptureCheck.capture(scope(records, log: log), fallback: "浮窗")
         #expect(item("推流日志", in: items)?.detail == "推流开始 1 次、停止 1 次；Snug 记到的 1 次远程都对得上")
         #expect(item("推流屏", in: items)?.status == .info)   // Snug 日志里没建过屏：推的不是 Snug 的屏
         // 抓屏进程换过（200 在核对起点之后启动）：100 打的不算，范围从 200 启动时算
         let restarted = scope(records, log: log, process: CaptureCheck.Process(pid: 200, start: since + 3600))
         #expect(restarted.window.hasPrefix("Recorder "))
-        #expect(item("推流日志", in: CaptureCheck.capture(restarted, remote: fakeRemote, audio: .withPicture, fallback: "浮窗"))?.status == .warn)
+        #expect(item("推流日志", in: CaptureCheck.capture(restarted, fallback: "浮窗"))?.status == .warn)
     }
 
     @Test("推流屏：声音另走一路的才要求认出声音流；和画面同一路的不要求")
@@ -55,9 +55,11 @@ struct CaptureCheckTests {
             CaptureLogRecord(date: since + 60, event: .displayDescribed(1)),
             CaptureLogRecord(date: since + 60.1, event: .captureStarted(stream: 1)),
         ]
-        #expect(item("推流屏", in: CaptureCheck.capture(scope(records), remote: fakeRemote, audio: .separateStream, fallback: "x"))?.status == .warn)
-        #expect(item("推流屏", in: CaptureCheck.capture(scope(records), remote: fakeRemote, audio: .withPicture, fallback: "x"))?.status == .info)
-        #expect(item("推流日志", in: CaptureCheck.capture(scope(nil), remote: fakeRemote, audio: .withPicture, fallback: "x"))?.status == .warn)
+        let separate = item("推流屏", in: CaptureCheck.capture(scope(records, audio: .separateStream), fallback: "x"))
+        #expect(separate?.status == .warn)
+        #expect(separate?.detail.hasSuffix("（甲 关了声音时也会这样）") == true)
+        #expect(item("推流屏", in: CaptureCheck.capture(scope(records), fallback: "x"))?.status == .info)
+        #expect(item("推流日志", in: CaptureCheck.capture(scope(nil), fallback: "x"))?.status == .warn)
     }
 
     @Test("读回信号快照里的 overlay、capture 两项；别的项夹在中间也行，写法对不上为 nil")
@@ -72,7 +74,7 @@ struct CaptureCheckTests {
     func detection() {
         func status(_ captures: [String]) -> RemoteCheck.Status? {
             let log = captures.flatMap { ["检测到 甲 连入（overlay=否 capture=\($0) 距上次在场 0.00s）", "会话：开始（控制端 读不到名字）"] }
-            return CaptureCheck.detection(scope([], log: log).snug, remote: fakeRemote, overlay: "浮窗", fallback: "浮窗")?.status
+            return CaptureCheck.detection(scope([], log: log), overlay: "浮窗", fallback: "浮窗")?.status
         }
         #expect(status(["是", "是"]) == .ok)
         #expect(status(["是", "未知"]) == .ok)

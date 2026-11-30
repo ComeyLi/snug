@@ -443,9 +443,12 @@ for t in json.load(sys.stdin)["targets"]:
     [[ $family =~ '^[A-Za-z]+$' ]] || die "适配器的目录名只用英文字母：Sources/Remotes/$family"
   done
   if (( ${#families} )); then
-    hits="$(scan -rHniE "${(j:|:)families}" $core | awk -v names="${(Lj:|:)families}" -v allowed="$allowed" \
+    # 界面名（身份里的 displayName）也查：和目录名不沾边的（连连控）只按目录名查不出
+    local -a names=(${(u)families} ${(f)"$(scan -rhoE 'displayName: "[^"]+"' Sources/Remotes/*/Logic | sed -E 's/^displayName: "(.*)"$/\1/')"})
+    names=(${(u)names})
+    hits="$(scan -rHniE "${(j:|:)names}" $core | awk -v names="${(Lj:|:)names}" -v allowed="$allowed" \
       '{ s = $0; sub(/^[^:]+:[0-9]+:/, "", s); if (s ~ /^[[:space:]]*\/\//) next; gsub(allowed, "", s); if (tolower(s) ~ names) print }')"
-    [[ -z "$hits" ]] || die "核心、系统层、核心测试的代码里出现了远控的名字（${(j:、:)families}，大小写都算；出处写在单独一行的注释里）：\n$hits"
+    [[ -z "$hits" ]] || die "核心、系统层、核心测试的代码里出现了远控的名字（${(j:、:)names}，大小写都算；出处写在单独一行的注释里）：\n$hits"
   fi
   hits="$(scan -rHnE "${import_stmt}Remote[A-Z]" $outside | scan -v "^$registry:")"
   [[ -z "$hits" ]] || die "只有 $registry 能 import 适配器（核心测试只用假远控）：\n$hits"
