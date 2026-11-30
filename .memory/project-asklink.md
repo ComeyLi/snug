@@ -16,7 +16,7 @@ metadata:
 - 按完整功能测，不讨论版本档位差异，这类事不写进任何文件
 - 对外中立：README 里和其他几家并列，只陈述事实
 
-**测试分工（半自动闭环）**：主人：「你把 98% 都给做了，我再配合你做剩下的 2%」。实际做法：连上、断开、重连、选屏、手势都用安卓模拟器跑（`scripts/dev/lab`，见 scripts/dev/README.md），拿日志核对；主人只在要真手机核对时上手（11-30 核对过单指滑）。往画面上点按、滑动会抢 Mac 光标，测手势前先问主人在不在用电脑。
+**测试分工（半自动闭环）**：主人：「你把 98% 都给做了，我再配合你做剩下的 2%」。实际做法：连上、断开、重连、选屏、手势都用安卓模拟器跑（`snug dev lab`，见 cli/lab/README.md），拿日志核对；主人只在要真手机核对时上手（11-30 核对过单指滑）。往画面上点按、滑动会抢 Mac 光标，测手势前先问主人在不在用电脑。
 
 **MCP**（11-30 用 tools/list 查的）：`AskLink --mcp`，stdio，要主程序在跑；加进 Claude Code 用 `claude mcp add --scope user --transport stdio asklink -- "/Applications/AskLink.app/Contents/MacOS/AskLink" --mcp`。能发起、断开远程桌面会话，查会话状态，列设备；另有 AI 通道（远端 shell、传文件）。不能选显示器、不能发鼠标键盘触摸、不能截画面。本机连自己连不上（见下）。
 
@@ -28,7 +28,7 @@ metadata:
 - **「提前准备虚拟屏」不替人打开**（11-30 主人真机试过后定）：它是通用的热插拔开关，谁要谁开，装了连连控也默认关；靠设置里讲清给谁用——开关下按认屏方式写「CrossDesk、连连控 需开启；UU远程 无需」，「为什么？」里每种方式一行（2.11.0）。别再提议默认打开或另做一键常驻
 - **手机上一直弹「是否允许从 Mac 粘贴」**（11-30 主人测试时遇到，重弄一下就好了）：连连控每隔几秒读 Mac 剪贴板做同步，手机端读到经通用剪贴板来的内容时 iOS 每次都问。和 Snug 无关（Snug 只在手动截图时写剪贴板）；有人报就让他在 iPhone 设置 → 连连控 →「从其他 App 粘贴」选允许。弹窗在手机上这一点是按日志推的，未经主人确认
 
-**实测结论在 `docs/remotes/asklink.md`，工具在 `scripts/dev/lab`（安卓模拟器当控制端，`.android-sdk` 不进 git）。** 这里只记会影响决定、容易记错的：
+**实测结论在 `docs/remotes/asklink.md`，工具在 `snug dev lab`（安卓模拟器当控制端，`.snug/android-sdk` 不进 git）。** 这里只记会影响决定、容易记错的：
 - 推流日志和 UU 同一种（ScreenCaptureKit 进程内日志），已抽成共用的 CaptureLog/CaptureStreams/CaptureLogWatcher；连连控一路流同时带画面和声音
 - 判在场：layer 3 浮窗 + 推流，推流为主；浮窗 11-30 两次（真机、模拟器）都没出，原因未查实；电源断言当控制端时也有，不能单用
 - 模拟器 `emu shot`：11-30 连着 Mac 主屏时一度全黑只有光标，切到 Snug 屏后画面正常，原因未查；关控制面板点右上角 × 疑似点穿到了 Snug 屏右上角的「型号」按钮（随后弹出型号面板，没改设置），改点面板外的空白处
@@ -37,4 +37,4 @@ metadata:
 - 不支持自连；它的日志在沙盒容器里，适配器不能读
 - 第一次测时 rec 挑错了进程（MCP 桥也叫 AskLink），lab 已改成只认不带参数的那个
 
-**How to apply:** 代码在 `Sources/Remotes/AskLink`，约定见 [[project-remote-adapter]]；连连控更新后先 `scripts/snug remote-check asklink`；浮窗为什么不出、比 3 秒还快的重连、退出正在看的屏后画面定格这几个边界写在 docs/remotes/asklink.md，有用户反馈时从那里接着查。界面写法见 [[feedback-remotes-interchangeable]]。
+**How to apply:** 代码在 `Sources/Remotes/AskLink`，约定见 [[project-remote-adapter]]；连连控更新后先 `snug dev remote-check asklink`；浮窗为什么不出、比 3 秒还快的重连、退出正在看的屏后画面定格这几个边界写在 docs/remotes/asklink.md，有用户反馈时从那里接着查。界面写法见 [[feedback-remotes-interchangeable]]。
