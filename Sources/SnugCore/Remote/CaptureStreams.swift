@@ -7,7 +7,27 @@
 //   连连控先停旧的、约 0.4 秒后开新的（2026-11-30）。推的屏取最近开推的那路画面，几种都对
 // - 停了的流在表里再留 restartGrace：UU远程 加屏、撤屏时会停流再重开（2026-11-12），接管时前一台停了不到 1 秒新的一台才开（V12），
 //   宽限内仍算在推、推的屏照旧
+// - 一轮推流（从没在推到开推，到停了过了宽限）开头列出的屏也记下：每次连接时才列屏的远控，控制端的屏幕列表就是这一份
+//   （连连控连上时列一次，之后切屏再列也不刷新控制端，2026-11-30）
 import Foundation
+
+/// 一拍里推流日志给出的：在不在推、推哪块屏、这一轮开头列出的屏
+public struct CaptureSample: Equatable, Sendable {
+    /// nil = 不知道（日志监听没在跑、还在回看）
+    public var active: Bool?
+    /// 不知道、没在推为 nil
+    public var display: DisplayID?
+    /// 这一轮推流开头列出的屏（见 CaptureStreams.listedAtStart）
+    public var listed: Set<DisplayID>?
+
+    public init(active: Bool?, display: DisplayID?, listed: Set<DisplayID>?) {
+        self.active = active
+        self.display = display
+        self.listed = listed
+    }
+
+    public static let unknown = CaptureSample(active: nil, display: nil, listed: nil)
+}
 
 public struct CaptureStreams: Sendable {
     /// 停了之后等这么久，没有重新开推才算真的停了
@@ -33,6 +53,10 @@ public struct CaptureStreams: Sendable {
     /// 登记了声音输出、还没开推的流
     private var soundOutputs: Set<UInt64> = []
     private var lastDescribed: DisplayID?
+    /// 上一次开推之后描述过的屏：下一次开推前的那遍枚举
+    private var describedSinceStart: Set<DisplayID> = []
+    /// 这一轮开头那次开推前列出的屏
+    private var runListing: Set<DisplayID>?
 
     public init(audio: CaptureAudio) {
         self.audio = audio
@@ -43,9 +67,13 @@ public struct CaptureStreams: Sendable {
         switch record.event {
         case .displayDescribed(let id):
             lastDescribed = id
+            describedSinceStart.insert(id)
         case .soundAdded(let stream):
             soundOutputs.insert(stream)
         case .captureStarted(let stream):
+            // 表里已经没有活着的流（上面刚按这一刻清过）：这是新一轮的开头
+            if streams.isEmpty { runListing = describedSinceStart }
+            describedSinceStart = []
             streams[stream] = Stream(display: lastDescribed, sound: soundOutputs.remove(stream) != nil, started: record.date)
         case .captureStopped(let stream), .released(let stream):
             // 停和释放各打一句（停有时还重复一句），按第一句算
@@ -60,6 +88,16 @@ public struct CaptureStreams: Sendable {
     /// 此刻在推的屏：最近开推的那路画面推的屏。没在推、只剩另走的声音流、开推前没看到屏的描述时为 nil
     public func streamingDisplay(at now: Date) -> DisplayID? {
         streams.values.filter { $0.alive(at: now) && carriesPicture($0) }.max { $0.started < $1.started }?.display
+    }
+
+    /// 这一轮推流开头那次开推前列出的屏；没在推、开头那次没看到列屏（比回看的范围还早）时为 nil
+    public func listedAtStart(at now: Date) -> Set<DisplayID>? {
+        guard isActive(at: now), let runListing, !runListing.isEmpty else { return nil }
+        return runListing
+    }
+
+    public func sample(at now: Date) -> CaptureSample {
+        CaptureSample(active: isActive(at: now), display: streamingDisplay(at: now), listed: listedAtStart(at: now))
     }
 
     private func carriesPicture(_ stream: Stream) -> Bool {

@@ -149,6 +149,35 @@ struct CaptureLogTests {
         #expect(s.streamingDisplay(at: ts("02:01:33.900")) == nil)
     }
 
+    @Test("一轮推流开头列出的屏：连上那次开推前列的；同一轮里切屏再列不改；停了过了宽限就没有，下一轮重新记")
+    func listedAtStart() {
+        // 形态取自 2026-11-30 02:27–02:29 的真实日志：连上时列 54、1、5；会话中加了 55，切屏时列出来了，控制端的列表却没变
+        let start = ts("02:27:17.000")
+        var s = CaptureStreams(audio: .withPicture)
+        #expect(s.listedAtStart(at: start) == nil)
+        s.feed(start, [(0.421, .displayDescribed(54)), (0.421, .displayDescribed(1)), (0.421, .displayDescribed(5)),
+                       (0.427, .displayDescribed(1)), (0.465, .captureStarted(stream: 1))])
+        #expect(s.listedAtStart(at: start + 1) == [54, 1, 5])
+        s.feed(start, [(39.321, .captureStopped(stream: 1)),
+                       (39.706, .displayDescribed(54)), (39.706, .displayDescribed(1)), (39.706, .displayDescribed(5)), (39.706, .displayDescribed(55)),
+                       (39.711, .displayDescribed(5)), (39.756, .captureStarted(stream: 2))])
+        #expect(s.sample(at: start + 40) == CaptureSample(active: true, display: 5, listed: [54, 1, 5]))
+        s.feed(start, [(60, .captureStopped(stream: 2))])
+        #expect(s.listedAtStart(at: start + 63.1) == nil)
+        s.feed(start, [(70, .displayDescribed(5)), (70, .displayDescribed(56)), (70, .displayDescribed(1)),
+                       (70.005, .displayDescribed(56)), (70.04, .captureStarted(stream: 3))])
+        #expect(s.listedAtStart(at: start + 71) == [5, 56, 1])
+    }
+
+    @Test("开头那次开推比回看的范围还早（没看到列屏）：不知道列了哪些")
+    func listedUnknownWithoutEnumeration() {
+        let start = ts("02:00:00.000")
+        var s = CaptureStreams(audio: .withPicture)
+        s.feed(start, [(0, .captureStarted(stream: 1))])
+        #expect(s.isActive(at: start + 1))
+        #expect(s.listedAtStart(at: start + 1) == nil)
+    }
+
     @Test("先开新画面、过几秒才停旧的（#56）：开推那一刻就认出新屏，旧的停了也一直算在推")
     func newPictureBeforeOldStops() {
         // 时刻取自 #56：19:06:51 画面开在外接屏 3，57.382 为电脑屏 152 开推，19:07:02.516 才停旧的

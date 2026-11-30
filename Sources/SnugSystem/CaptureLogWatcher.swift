@@ -51,11 +51,11 @@ public final class CaptureLogWatcher {
         process = nil
     }
 
-    /// 此刻是否在推流、推的是哪块屏。active 为 nil = 未知：监听没在跑，或刚启动、还在回看
-    public func sample(at date: Date) -> (active: Bool?, display: DisplayID?) {
-        guard isRunning, buffered == nil else { return (nil, nil) }
+    /// 此刻在不在推流、推的是哪块屏、这一轮开头列出的屏。监听没在跑，或刚启动、还在回看时都不知道
+    public func sample(at date: Date) -> CaptureSample {
+        guard isRunning, buffered == nil else { return .unknown }
         noteServerProcess()
-        return (streams.isActive(at: date), streams.streamingDisplay(at: date))
+        return streams.sample(at: date)
     }
 
     /// 抓屏进程换了（或没了），旧的推流状态作废
