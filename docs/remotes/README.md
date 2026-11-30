@@ -50,7 +50,7 @@ Snug 通过适配器对接远控。可参考 [UU远程](uu.md)、[CrossDesk](cro
    - `snug dev check` 全绿
    - `swift build && "$(swift build --show-bin-path)/Snug" --dump-remote rustdesk`（日志名，大小写都行），看读得到信号
    - `snug dev install` 装上带适配器的版本。没有 Developer ID 证书时用 ad-hoc 签名，每次重新构建都要重新授权辅助功能（见[开发文档](../development.md#命令行)）
-   - 真机连一次，`~/Library/Logs/Snug.log` 里连入、会话、建屏、断开、撤屏几行对得上
+   - 连一次，`~/Library/Logs/Snug.log` 里连入、会话、建屏、断开、撤屏几行对得上。不用拿手机：照 [端到端闭环](../end-to-end.md) 用安卓模拟器当控制端跑一轮，「远控没发」这类否定结论再用真手机复核
 
 ## 提交
 

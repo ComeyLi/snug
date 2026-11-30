@@ -2,7 +2,7 @@
 
 适配远控时用来取证的工具：拿安卓模拟器当控制端，自动连接、选屏、做手势、截画面；同时录被控 Mac 这边的信号。入口是 `snug dev lab`，产物在 `.snug/lab`，安卓 SDK 装在 `.snug/android-sdk`，都不进 git。
 
-各家远控探测到的结论写在各自的适配说明里（如 [连连控](../../docs/remotes/asklink.md)），这里只讲工具怎么用。
+怎么用它闭环验证见 [端到端闭环](../../docs/end-to-end.md)；各家远控探测到的结论写在各自的适配说明里（如 [连连控](../../docs/remotes/asklink.md)）。这里只讲工具怎么用。
 
 ## 一次性准备
 
@@ -55,4 +55,4 @@ snug dev lab rec stop <名>
 - 开发版 Snug 建屏、挪窗口都是真的：用 `--probe-screens` 建的实验屏按 Ctrl-C（`pkill -INT`）撤
 - 远控的控制面板盖在画面上时，关面板别点它右上角的关闭：11-30 连连控疑似点穿到了画面后 Snug 屏右上角的按钮。点面板外的空白处
 - 连连控安卓端：`emu open ry.asklink.mobile/org.libsdl.app.Other.SplashActivity`；「Devices」页展开分组、点这台 Mac、点「Remote Control」即连上；控制面板在画面右下角齿轮，「Current Monitor」选屏，左下角切输入模式
-- 端到端（测试版 Snug 加模拟器）的步骤和这次的结果见 [连连控适配说明](../../docs/remotes/asklink.md#验证)
+- 端到端（测试版 Snug 加模拟器）的步骤见 [端到端闭环](../../docs/end-to-end.md)，连连控那一轮的结果见 [连连控适配说明](../../docs/remotes/asklink.md#验证)

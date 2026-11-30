@@ -10,7 +10,7 @@
 | `snug dev app` | 生成测试版 `.snug/build/Snug.app`（通用二进制）并签名 |
 | `snug dev install` | 生成 App、安装至「应用程序」并打开；正在运行的 Snug 会先正常退出，窗口先行归位 |
 | `snug dev remote-check <远控> [小时]` | 远控兼容自检（只读）：核对 Snug 依赖这家远控的几处，回看最近几小时（默认 4）的日志并输出报告；UU远程 写 `uu`，见下文「远控兼容自检」 |
-| `snug dev lab <命令>` | 实验台：安卓模拟器当控制端、录被控 Mac 的信号、调远控的 MCP，见 [实验台](../cli/lab/README.md) |
+| `snug dev lab <命令>` | 实验台：安卓模拟器当控制端、录被控 Mac 的信号、调远控的 MCP，见 [实验台](../cli/lab/README.md)；怎么用它闭环验证见 [端到端闭环](end-to-end.md) |
 | `snug release dist` | 生成可分发的 `.snug/dist/<版本>/Snug-<版本>.dmg`：Developer ID 签名，App 与 dmg 分别公证并装订票据；再将公证后的 App 打成应用内更新用的 `Snug-<版本>.pack` |
 | `snug release ship` | 发布：前置检查 → check → dist → 生成 `update.json` → 创建 GitHub Release 草稿并上传 → 公开 → 上传国内源 → 两处均从下载地址核对 |
 | `snug release mirror <版本>` | 将 GitHub 上已公开的版本补传至国内源：安装包从 GitHub 下载，校验一致后上传；有应用内更新文件的版本一并补传 |
