@@ -75,7 +75,7 @@ struct RemoteContractTests {
         }
     }
 
-    @Test("手势：每家把手机上的点、长按松手、长按拖、单指滑整理完，经共用翻译器，App 收到的一样；整理交出的输入合标准语法",
+    @Test("手势：每家把手机上的点、长按松手、长按拖、单指滑整理完，经共用翻译器，App 收到的合它声明的（默认标准，远控做不到的照实声明）；整理交出的输入合标准语法",
           arguments: drivers, FingerGesture.allCases)
     func gestures(driver: any RemoteDriver, gesture: FingerGesture) {
         let events = driver.touchEvents(gesture)
@@ -107,14 +107,8 @@ struct RemoteContractTests {
         let clicks = replays.filter { $0.1 == .leftUp }.count, selections = replays.count - clicks
         let rightClicks = commands.filter { if case .rightClick = $0.0 { true } else { false } }.count
         let scrolls = commands.filter { if case .scroll(let s) = $0.0 { s.phase == .began } else { false } }.count
-        let expected: (clicks: Int, rightClicks: Int, selections: Int, scrolls: Int) = switch gesture {
-        case .tap: (1, 0, 0, 0)
-        case .holdRelease: (0, 1, 0, 0)
-        case .holdDrag: (0, 0, 1, 0)
-        case .slide: (0, 0, 0, 1)
-        }
-        #expect(clicks == expected.clicks && rightClicks == expected.rightClicks && selections == expected.selections && scrolls == expected.scrolls,
-                "点击 \(clicks)、右键 \(rightClicks)、选择 \(selections)、滚动 \(scrolls)")
+        let got = GestureOutcome(clicks: clicks, rightClicks: rightClicks, selections: selections, scrolls: scrolls)
+        #expect(got == driver.outcome(gesture))
     }
 
     @Test("它自己的 App 不出现在资源库里", arguments: drivers)

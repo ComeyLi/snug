@@ -30,6 +30,10 @@ let package = Package(
         .target(name: "RemoteCrossDesk", dependencies: ["SnugCore"], path: "Sources/Remotes/CrossDesk/Logic"),
         // CrossDesk：查电源断言、读日志文件、看进程；--dump-remote、--check-remote 的实现
         .target(name: "RemoteCrossDeskSystem", dependencies: ["RemoteCrossDesk", "SnugCore", "SnugSystem"], path: "Sources/Remotes/CrossDesk/System"),
+        // 连连控：浮窗加推流两路判在场、推流日志里连上时列出的屏推算这次连接选不到哪几块、兼容自检的判定
+        .target(name: "RemoteAskLink", dependencies: ["SnugCore"], path: "Sources/Remotes/AskLink/Logic"),
+        // 连连控：看进程和浮窗、盯推流日志（log 子进程）；--dump-remote、--check-remote 的实现
+        .target(name: "RemoteAskLinkSystem", dependencies: ["RemoteAskLink", "SnugCore", "SnugSystem"], path: "Sources/Remotes/AskLink/System"),
         .executableTarget(
             name: "Snug",
             dependencies: [
@@ -37,6 +41,7 @@ let package = Package(
                 "SnugSystem",
                 "RemoteUUSystem",
                 "RemoteCrossDeskSystem",
+                "RemoteAskLinkSystem",
                 .product(name: "PermissionFlow", package: "PermissionFlow"),
             ]
         ),
@@ -45,7 +50,8 @@ let package = Package(
         .testTarget(name: "SnugCoreTests", dependencies: ["SnugCore"]),
         .testTarget(name: "RemoteUUTests", dependencies: ["RemoteUU", "SnugCore"], path: "Tests/Remotes/UU", resources: [.copy("Fixtures")]),
         .testTarget(name: "RemoteCrossDeskTests", dependencies: ["RemoteCrossDesk", "SnugCore"], path: "Tests/Remotes/CrossDesk", resources: [.copy("Fixtures")]),
+        .testTarget(name: "RemoteAskLinkTests", dependencies: ["RemoteAskLink", "SnugCore"], path: "Tests/Remotes/AskLink", resources: [.copy("Fixtures")]),
         // 契约测试：每家远控一个驱动，跑同一组断言（接入新远控时的验收清单）
-        .testTarget(name: "RemoteContractTests", dependencies: ["SnugCore", "RemoteUU", "RemoteCrossDesk"]),
+        .testTarget(name: "RemoteContractTests", dependencies: ["SnugCore", "RemoteUU", "RemoteCrossDesk", "RemoteAskLink"]),
     ]
 )

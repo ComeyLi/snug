@@ -8,7 +8,7 @@
 import Foundation
 
 public struct SnugLogDigest: Equatable, Sendable {
-    /// 「检测到 <远控> 连入」那一刻的信号快照（写法由适配器定，UU 见 UUSignals.description）
+    /// 「检测到 <远控> 连入」那一刻的信号快照（写法由适配器定，UU 见 UUSignals.description；推流类远控的两项按 CaptureCheck.signals 读回）
     public struct Detection: Equatable, Sendable {
         public var date: Date
         public var evidence: String

@@ -60,7 +60,7 @@ package enum UUCheck {
         items.append(process(facts))
         items.append(CaptureCheck.framework(linkers: facts.linkers[CaptureCheck.framework] ?? [], remote: remote))
         items += CaptureCheck.capture(scope, remote: remote, audio: UURemote.capture.audio, fallback: fallback)
-        if let item = CaptureCheck.detection(scope.snug, remote: remote, overlay: "提示窗口", fallback: fallback, read: UUSignals.logged) {
+        if let item = CaptureCheck.detection(scope.snug, remote: remote, overlay: "提示窗口", fallback: fallback) {
             items.append(item)
         }
         if let item = controllers(scope.snug, now: facts.controllersNow) { items.append(item) }

@@ -60,13 +60,13 @@ struct UUSignalsTests {
     func loggedRoundTrip(overlay: Bool) {
         for capture in [true, false, nil] as [Bool?] {
             for table in [ControllerTable.unreadable, .unrecognized, .shown(["MacBook Pro", "iPhone"])] {
-                let back = UUSignals.logged(UUSignals(overlayVisible: overlay, controllers: table, captureActive: capture).description)
+                let back = CaptureCheck.signals(in: UUSignals(overlayVisible: overlay, controllers: table, captureActive: capture).description)
                 #expect(back?.overlay == overlay)
                 #expect(back.map { $0.capture == capture } == true)
             }
         }
-        #expect(UUSignals.logged("信号=一") == nil)
-        #expect(UUSignals.logged("overlay=也许 控制端=未识别 capture=是") == nil)
+        #expect(CaptureCheck.signals(in: "信号=一") == nil)
+        #expect(CaptureCheck.signals(in: "overlay=也许 控制端=未识别 capture=是") == nil)
     }
 
     @Test("端到端（回归 #1）：UU 没认出控制端、推流一直在，远程不断开；停流后照常 interrupted、ended")

@@ -20,7 +20,8 @@ package struct UUSignals: Equatable, Sendable, CustomStringConvertible {
     /// 表格读不到或没认出控制端都不算缺席的证据（见 ControllerTable）
     package var isPresent: Bool { overlayVisible || !controllers.names.isEmpty || captureActive == true }
 
-    /// 交给核心的中性观测。信号快照就是 description，日志里的写法和抽出适配层之前逐字一样
+    /// 交给核心的中性观测。信号快照就是 description，日志里的写法和抽出适配层之前逐字一样；
+    /// 自检按 CaptureCheck.signals(in:) 读回 overlay、capture 两项，改写法时和往返测试一起改
     package func observation(streamedDisplay: DisplayID?) -> RemoteObservation {
         RemoteObservation(present: isPresent, controllers: controllers.names, streamedDisplay: streamedDisplay, evidence: description)
     }
@@ -30,17 +31,4 @@ package struct UUSignals: Equatable, Sendable, CustomStringConvertible {
         return "overlay=\(overlayVisible ? "是" : "否") 控制端=\(controllers) capture=\(capture)"
     }
 
-    /// 从日志里的信号快照（description 的写法）读回覆盖窗口和推流两路，UU 自检用。
-    /// 写法对不上时为 nil：description 改了措辞，这里和往返测试一起改
-    package static func logged(_ evidence: String) -> (overlay: Bool, capture: Bool?)? {
-        guard let overlay = field("overlay=", in: evidence), let capture = field("capture=", in: evidence),
-              ["是", "否"].contains(overlay), ["是", "否", "未知"].contains(capture) else { return nil }
-        return (overlay == "是", capture == "未知" ? nil : capture == "是")
-    }
-
-    /// 「key=值」里的值，到空格为止
-    private static func field(_ key: String, in text: String) -> String? {
-        guard let start = text.range(of: key)?.upperBound else { return nil }
-        return String(text[start...].prefix { $0 != " " })
-    }
 }

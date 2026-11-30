@@ -23,16 +23,6 @@ private func item(_ title: String, in items: [RemoteCheck.Item]) -> RemoteCheck.
     items.first { $0.title == title }
 }
 
-/// 读回「overlay=是 capture=否」这种写法
-private func read(_ evidence: String) -> CaptureCheck.Lit? {
-    let fields = Dictionary(uniqueKeysWithValues: evidence.split(separator: " ").compactMap { pair -> (String, String)? in
-        let kv = pair.split(separator: "=", maxSplits: 1)
-        return kv.count == 2 ? (String(kv[0]), String(kv[1])) : nil
-    })
-    guard let overlay = fields["overlay"], let capture = fields["capture"] else { return nil }
-    return (overlay == "是", capture == "未知" ? nil : capture == "是")
-}
-
 @Suite("推流自检 CaptureCheck")
 struct CaptureCheckTests {
     @Test("推流框架：没有程序链接 ScreenCaptureKit 不通过，有就列出来")
@@ -70,11 +60,19 @@ struct CaptureCheckTests {
         #expect(item("推流日志", in: CaptureCheck.capture(scope(nil), remote: fakeRemote, audio: .withPicture, fallback: "x"))?.status == .warn)
     }
 
-    @Test("连接检测：按这家的读法数推流信号亮了几次；监听没就绪的不计；一次都没亮不通过；没有远程不报")
+    @Test("读回信号快照里的 overlay、capture 两项；别的项夹在中间也行，写法对不上为 nil")
+    func signals() {
+        #expect(CaptureCheck.signals(in: "overlay=是 capture=未知")! == (true, nil))
+        #expect(CaptureCheck.signals(in: "overlay=否 控制端=iPhone capture=是")! == (false, true))
+        #expect(CaptureCheck.signals(in: "信号=一") == nil)
+        #expect(CaptureCheck.signals(in: "overlay=也许 capture=是") == nil)
+    }
+
+    @Test("连接检测：数推流信号亮了几次；监听没就绪的不计；一次都没亮不通过；没有远程不报")
     func detection() {
         func status(_ captures: [String]) -> RemoteCheck.Status? {
             let log = captures.flatMap { ["检测到 甲 连入（overlay=否 capture=\($0) 距上次在场 0.00s）", "会话：开始（控制端 读不到名字）"] }
-            return CaptureCheck.detection(scope([], log: log).snug, remote: fakeRemote, overlay: "浮窗", fallback: "浮窗", read: read)?.status
+            return CaptureCheck.detection(scope([], log: log).snug, remote: fakeRemote, overlay: "浮窗", fallback: "浮窗")?.status
         }
         #expect(status(["是", "是"]) == .ok)
         #expect(status(["是", "未知"]) == .ok)

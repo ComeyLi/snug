@@ -106,15 +106,28 @@ public enum CaptureCheck {
     }
 
     /// 从信号快照读回的两路：覆盖窗口在不在屏、在不在推流（nil = 日志监听没就绪）
-    public typealias Lit = (overlay: Bool, capture: Bool?)
+    public typealias Signals = (overlay: Bool, capture: Bool?)
+
+    /// 读回信号快照里的「overlay=是/否」「capture=是/否/未知」两项。走 ScreenCaptureKit 的远控的信号快照都这么写这两项
+    /// （UUSignals、AskLinkSignals 的 description，各有往返测试守着）；写法对不上为 nil
+    public static func signals(in evidence: String) -> Signals? {
+        guard let overlay = field("overlay=", in: evidence), let capture = field("capture=", in: evidence),
+              ["是", "否"].contains(overlay), ["是", "否", "未知"].contains(capture) else { return nil }
+        return (overlay == "是", capture == "未知" ? nil : capture == "是")
+    }
+
+    /// 「key=值」里的值，到空格为止
+    private static func field(_ key: String, in text: String) -> String? {
+        guard let start = text.range(of: key)?.upperBound else { return nil }
+        return String(text[start...].prefix { $0 != " " })
+    }
 
     /// Snug 连入时覆盖窗口和推流两路亮了哪几路。推流信号「未知」是 Snug 刚启动、日志监听还没回看完，不算远控的事。
     /// 远程过、日志里却一次连入都认不出，多半是 Snug 自己的日志写法改了：报出来，不悄悄略过这一项。
-    /// overlay：覆盖窗口在报告里的叫法（「提示窗口」）；read：这家的信号快照怎么读回（写法由适配器定，读不出为 nil）
-    public static func detection(_ snug: SnugLogDigest, remote: RemoteIdentity, overlay: String, fallback: String,
-                                 read: (String) -> Lit?) -> RemoteCheck.Item? {
+    /// overlay：覆盖窗口在报告里的叫法（「提示窗口」）。信号快照按 signals(in:) 读回
+    public static func detection(_ snug: SnugLogDigest, remote: RemoteIdentity, overlay: String, fallback: String) -> RemoteCheck.Item? {
         let all = snug.detections
-        let logged = all.compactMap { read($0.evidence) }
+        let logged = all.compactMap { signals(in: $0.evidence) }
         let sessions = snug.sessionStarts.count
         if all.isEmpty {
             guard sessions > 0 else { return nil }
