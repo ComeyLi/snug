@@ -16,7 +16,7 @@ metadata:
 - 按完整功能测，不讨论版本档位差异，这类事不写进任何文件
 - 对外中立：README 里和其他几家并列，只陈述事实
 
-**测试分工（半自动闭环）**：主人：「你把 98% 都给做了，我再配合你做剩下的 2%」。实际做法：连上、断开、重连、选屏、手势都用安卓模拟器跑（`snug dev lab`，见 cli/lab/README.md），拿日志核对；主人只在要真手机核对时上手（11-30 核对过单指滑）。往画面上点按、滑动会抢 Mac 光标，测手势前先问主人在不在用电脑。
+**测试分工（半自动闭环）**：主人：「你把 98% 都给做了，我再配合你做剩下的 2%」。实际做法：连上、断开、重连、选屏、手势都用安卓模拟器跑（`snug dev lab`，方法见 docs/end-to-end.md、[[feedback-emulator-loop]]），拿日志核对；主人只在要真手机核对时上手（11-30 核对过单指滑）。往画面上点按、滑动会抢 Mac 光标，测手势前先问主人在不在用电脑。
 
 **MCP**（11-30 用 tools/list 查的）：`AskLink --mcp`，stdio，要主程序在跑；加进 Claude Code 用 `claude mcp add --scope user --transport stdio asklink -- "/Applications/AskLink.app/Contents/MacOS/AskLink" --mcp`。能发起、断开远程桌面会话，查会话状态，列设备；另有 AI 通道（远端 shell、传文件）。不能选显示器、不能发鼠标键盘触摸、不能截画面。本机连自己连不上（见下）。
 
