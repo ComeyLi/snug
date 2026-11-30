@@ -65,7 +65,7 @@ Follow the column for your remote desktop app; after the first setup, just conne
 | 3. Screens | Nothing to do; created on connection | Turn on 「提前准备虚拟屏」 (Prepare virtual screens in advance) on the Screens page of Settings, which brings the screens online; then quit and reopen CrossDesk on the Mac | Turn on 「提前准备虚拟屏」 (Prepare virtual screens in advance) on the Screens page of Settings, which brings the screens online |
 | 4. Phone | Nothing to do | Set the mouse mode to absolute (relative by default) | After each connection, set the input mode to touch (cursor by default) |
 | 5. Connect | Connect to the Mac and choose "Snug 手机屏" in the screen list | Connect to the Mac and choose "Snug 手机屏" from the displays in the floating menu | Connect to the Mac, switch displays in the control panel, and choose the last one (the list shows no screen names) |
-| 6. Use | The phone screen shows the App Library; tap an app or window to fill the screen | Same | Same |
+| 6. Use | The phone screen shows the App Library; tap an app or window to fill the screen | Same | Same; scroll by holding for about half a second, then dragging; see [Native Gestures](#native-gestures) |
 
 - **Tablet, computer, or landscape phone**: add the screen on the Screens page of Settings first, then choose it after connecting
 - **When to restart CrossDesk again**: only when the menu bar shows 「重启 CrossDesk 以识别新屏幕」 (restart CrossDesk to detect new screens), such as after adding a screen, or when CrossDesk starts before Snug after the Mac restarts
@@ -100,7 +100,7 @@ UU Remote's mobile client follows trackpad gesture conventions. On phone and tab
 
 - Limited to phone and tablet screens; other displays and the Mac's own trackpad and mouse are unaffected
 - **CrossDesk**: absolute mouse mode required on the phone; in relative mouse mode, a one-finger drag only moves the pointer and Snug does not translate it
-- **AskLink**: touch input mode required on the phone. AskLink uses a one-finger drag to pan its view and sends nothing to the Mac; scroll by holding for about half a second, then dragging, which follows the finger and keeps momentum the same way; hold for about 1 second to right-click; drag-selecting text is unavailable
+- **AskLink**: touch input mode required on the phone. Scroll by holding for about half a second, then dragging, which follows the finger and keeps momentum the same way; hold for about 1 second to right-click; drag-selecting text is unavailable. Why a one-finger drag cannot scroll: the AskLink phone app handles it locally to pan its view and never sends it to the Mac (verified on a real phone); Snug runs on the Mac and cannot convert input it never receives, so only AskLink can change this
 
 ### Tablet: Full Screen · Native Gestures
 
@@ -322,7 +322,7 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 | UU Remote on a Mac lists at most 5 screens | The Mac's own displays included; when controlling from a Mac, switch off unused Snug screens first |
 | CrossDesk detects displays only at launch | 「提前准备虚拟屏」 (Prepare virtual screens in advance) required, keeping screens in place; restart CrossDesk after adding a screen. Exiting a screen during a session returns its windows and keeps the screen |
 | AskLink detects displays only when connecting | A screen created after connecting can be chosen only after reconnecting (within 15 seconds of disconnecting); with 「提前准备虚拟屏」, it can be chosen right on connection |
-| AskLink sends no one-finger drag to the Mac | In touch mode, a one-finger drag pans the view; scroll by holding, then dragging; drag-selecting text is unavailable |
+| AskLink sends no one-finger drag to the Mac | The phone app handles a one-finger drag locally (panning the view), so the Mac receives no events and Snug cannot convert it; scroll by holding, then dragging; drag-selecting text is unavailable |
 | No automatic portrait–landscape rotation | One screen per orientation, switched in the remote desktop app when rotating |
 | Not an official product | Unaffiliated with UU Remote, CrossDesk, AskLink, or their developers; their updates may affect some features |
 | A Snug screen may occasionally remain after a session | Occurs when the system log misses the end of the stream, with the menu bar still showing the session as active (「远程中」); switch off the active screens in Settings to restore |
