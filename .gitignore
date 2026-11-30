@@ -22,3 +22,6 @@ dist/
 
 # 原型用的苹果图标和 SF Symbols，本地导出（design/prototype/export-assets.swift），不随仓库分发
 design/prototype/assets/
+
+# 安卓模拟器（连连控自动化测试的控制端），本机工具，不进 git
+/.android-sdk/
