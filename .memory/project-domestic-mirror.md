@@ -14,7 +14,7 @@ metadata:
 - **摆法**：`https://dl.zephyrxiang.com/snug/`，和 SpeakMore 同一个桶（桶名、地域、凭据名在不进 git 的 `.snug/machine.env`，这份记忆会公开，别写进来）。`v<版本>/` 发过不改；`latest/Snug.dmg`、`latest/update.json`（App 查更新）缓存 5 分钟、只往新版本换；`media/<名>.<指纹>.<后缀>` 放 README 媒体
 - **命令**：`ship` 自动传；`mirror <版本>` 补传已公开的版本；`media <文件…>` 传媒体并打出地址。对象带 sha256 元数据，一样就跳过、不一样就拒绝
 - **CDN**：防盗链关着（GitHub 图片代理才取得到）；流量上限和费用跟 SpeakMore 共用
-- **下载量**（主人问了才查）：`snug ops stats`，口径和自测判定写在 `cli/tools/download_stats.py` 开头。国内源日志读 SpeakMore 的缓存：先在 SpeakMore 仓库跑一次它的 stats，`.snug/machine.env` 的 `SPEAKMORE_STATS` 指向那个 `.stats`。报数只报 .dmg（11-19 按全部文件报过一次，多报约三成）
+- **下载量**（主人问了才查）：`snug ops stats`，口径和自测判定写在 `cli/tools/download_stats.py` 开头。一条命令跑完：先用 Snug 自己的腾讯云密钥把 CDN 访问日志同步进 `.snug/stats/`（`cli/tools/cdn_logs.py`，只下没缓存的和大小变了的，平时 7 秒），再算；不再碰 SpeakMore（11-30 改，见 [[feedback-project-boundaries]]）。报数只报 .dmg（11-19 按全部文件报过一次，多报约三成）
 - **证书**：`dl.zephyrxiang.com` 免费证书 2027-01-12 到期，续期记在 SpeakMore 的记忆里；不换，两个项目的下载一起断
 - 上传用的是主账号密钥，以后可换成只能写 `snug/` 前缀的子账号密钥（未做）
 
