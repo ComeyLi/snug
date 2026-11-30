@@ -15,7 +15,7 @@
 - [分辨率](project-resolution.md) — #54、#66：11-27 拍板的交互与范围，随 2.10.0 发布、issue 已关；面板变小定为接受；还差真手机上试单指滑动
 - [远控适配层](project-remote-adapter.md) — 已接 UU、CrossDesk、连连控，核心不认识任何一家；三类认屏、推流部件共用；接入指南 docs/remotes；约定、门禁、技术债
 - [CrossDesk（PR #58）](project-crossdesk.md) — 已合并、随 2.8.0 发布；欠 CrossDesk 一个热插拔 PR（#200、#225）；#62 对方 11-26 已交材料、#68 #69 新报，都还没看
-- [连连控（AskLink）](project-asklink.md) — 11-30 接入做完在分支 asklink-adapter；按住再拖成滚动、每次连接时认屏（15 秒内重连）；GitHub 简介待随推送改
+- [连连控（AskLink）](project-asklink.md) — 11-30 接入做完、已合并推送未发版；按住再拖成滚动、每次连接时认屏（15 秒内重连）；简介、话题已同步
 - [向日葵官方适配](project-sunlogin-port.md) — skyvense/snug-sunlogin，主人定称「向日葵官方适配」、答应放醒目位置；与个人社区移植分开写
 - [界面原型与令牌](project-ui-redesign.md) — 界面以 design/prototype 为准、令牌在 design/design-tokens.json；先改原型再改代码
 - [产品思维](feedback-product-thinking.md) — 用户无感、可选不强制、隔离干净；不为了做而做；能根治不打补丁、能通用不为单个 App 适配
