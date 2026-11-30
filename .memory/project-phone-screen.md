@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: f97709de-705a-489b-bb7a-7353b1fba51c
-  modified: 2026-11-24T13:30:00.000Z
+  modified: 2026-11-30T12:00:00.000Z
 ---
 
 **UU 更新后先跑 `scripts/snug remote-check uu`**：几秒出报告，原始材料在 `~/Library/Logs/Snug-uu-check/`，核对项见 docs/remotes/uu.md「兼容自检」，核对完改 `UUCheck.verifiedVersion`。
@@ -24,7 +24,7 @@ metadata:
 - 镜像组里的从属屏不单独管（PR #43，2.7.4）：`Screens.standalone()`；本机只有内建屏，镜像没实测，等作者在 2.7.4 上验证撤屏后
 - 睡着时撤屏、唤醒后设回只有单测：锁屏下按 Snug 的按钮不可靠。要测就写个直接调 ScreenSet 的小程序，别靠界面按钮
 
-**悬停提示残留（#46，11-21，未复现、等报告人补材料）**：报告人（Mac mini + 两块外接屏 + BetterDisplay）说程序坞标签、Snug 菜单栏提示「等待连接」挂着不消失，退出 Snug 就好。本机实验（草稿区 `tooltip/` 的小程序，按窗口列表探测提示窗）：普通 App 的提示在挪窗口、warp 走指针、加撤虚拟屏、虚拟屏上悬停后撤屏、挪外接屏这几种情况下都会自己收掉；挪外接屏时指针不动、内容平移，会在指针下冒出新提示（已证实）。程序坞标签、菜单栏提示由系统画，没测成。主人定：太小众，先请报告人补完整日志、截图、关手势是否还出现。实验要点：测试 App 不在前台时提示不出（要 activate，测完把原前台 App 还回去）；终端没录屏权限，截不了图；程序坞会被全屏 App 藏起来
+**悬停提示残留（#46，报告人 11-28 自己关了，没复现）**：本机实验里普通 App 的提示在挪窗口、warp 指针、加撤虚拟屏、撤掉正悬停的屏时都会自己收掉；挪外接屏时指针不动、内容平移，会在指针下冒出新提示。程序坞标签、菜单栏提示由系统画，没测成。测试 App 要 activate 才出提示
 
 **真机自测**
 - **正式版只让访达开**：`osascript -e 'tell application "Finder" to open (POSIX file "/Applications/Snug.app" as alias)'`。别用 `open -a` 或直接执行：LaunchServices 会把发起者的环境变量交给 Snug，再传给从屏上打开的 App（11-15、11-16 两次把 `CLAUDE_CODE_*` 带进主人的 Ghostty）。查法 `ps -E -ww -o command= -p <pid> | tr ' ' '\n' | grep CLAUDE_CODE`
@@ -37,7 +37,7 @@ metadata:
 - 截不了屏（终端没录屏权限，关掉沙箱也不行）：界面用辅助功能读树（草稿区写个 `AXUIElementCopyAttributeValue` 递归打印的小程序），露没露、谁压谁用 `CGWindowListCopyWindowInfo(.optionOnScreenOnly)`（不要权限，按前后顺序）。全局键盘事件只在确认焦点在 Snug 的面板上、且主人说了不用电脑时发：焦点不在就会打进主人的 Ghostty（Esc 会打断会话），先把访达点到前台兜底
 - **合成按键绝不带修饰键标志**：11-24 给 Ctrl+← 的按下、松开都设了 Control+Fn，系统一直当它们按着，之后的按键全成了 Ctrl+键，Fn 还唤起了主人常驻的 Typeless 语音输入。每个事件 `flags = []`，发前发后查 `CGEventSource.flagsState(.hidSystemState)`，卡住就发空 flagsChanged 松开并停手；切桌面这类操作别用合成按键
 - 主人日常输入法是简体拼音（`SCIM.ITABC`）。拼音在不激活 Snug 的面板里照常能用，要按真实键码打（unicode 字符串绕过输入法）
-- ~~在 Snug 之外进全屏、退全屏时 CGWindowList 一时读不到窗口~~ ⚠️更正（11-25，#63）：不是窗口真没了，是查法错了。`CGWindowListCopyWindowInfo(.optionIncludingWindow)` 只报此刻显示着的窗口，藏起来、最小化、App 被隐藏、进出全屏那 0.5 秒都报没有；`CGWindowListCreateDescriptionFromArray` 按编号查才报「在、未显示」，只有真关、App 重建窗口、App 被杀才查不到（测试窗口 2955 次采样一次不丢）。exists 已改，随 2.9.1 发布
+- **窗口在不在按编号查**（11-25，#63）：`CGWindowListCopyWindowInfo(.optionIncludingWindow)` 只报此刻显示着的窗口，藏起来、最小化、App 被隐藏、进出全屏那 0.5 秒都报没有；`CGWindowListCreateDescriptionFromArray` 按编号查才报「在、未显示」，只有真关、App 重建窗口、App 被杀才查不到（测试窗口 2955 次采样一次不丢）。exists 已改，随 2.9.1 发布
 - 点关闭只收起来的 App（orderOut，飞书、微信、企业微信）：系统给的辅助功能列表和远程令牌都找不到这个窗口，挪不动；最小化、App 被隐藏的找得到、挪得动。AppKit 窗口 orderOut 后之前拿到的辅助功能对象永久失效（再显示也不恢复），所以别靠留对象判死活
 - 进出全屏的动画：约 0.5 秒窗口不属于任何桌面空间（`SLSCopySpacesForWindows` 为空）、不显示，末尾 10～50 毫秒的读数和 orderOut 完全一样（同一空间、没排在屏上、辅助功能列表里没有），单次读数分不清，只能隔过动画再看
 - 窗口实验法（草稿区不持久，要用再写）：自己写个最小宽度 1060 的测试 App（Info.plist + swiftc，用分布式通知遥控 orderOut / 最小化 / 隐藏 / 重建）；后台启动、没激活过的 App 窗口不显示，起的时候激活一次、再把焦点还回去；实验屏用身份 999000001、切档照 Snug 用短命子进程。端到端：开发版 `--preview-screens`，资源库的行用辅助功能 AXPress，底部小横条是图片，只能按坐标点（点前查修饰键）

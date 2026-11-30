@@ -74,7 +74,7 @@ App 将本机已安装的 Snug 按同样方式切块，只按字节范围从最�
 
 ## 远控兼容自检
 
-远控更新后，先用手机照常连一次（切到 Snug 的屏），再运行 `scripts/snug remote-check <远控>`，数秒内输出报告。判定：❌ 问题 · ⚠️ 需留意 · ✅ 正常 · ℹ️ 待下次核对；有问题时以非零状态退出。各家核对什么、取证材料在哪，见各自的适配说明（[UU远程](remotes/uu.md#兼容自检)）。
+远控更新后，先用手机照常连一次（切到 Snug 的屏），再运行 `scripts/snug remote-check <远控>`，数秒内输出报告。判定：❌ 问题 · ⚠️ 需留意 · ✅ 正常 · ℹ️ 待下次核对；有问题时以非零状态退出。各家核对什么、取证材料在哪，见各自的适配说明（[UU远程](remotes/uu.md#兼容自检)、[CrossDesk](remotes/crossdesk.md#验证)）。
 
 ## 代码结构
 
@@ -82,7 +82,7 @@ App 将本机已安装的 Snug 按同样方式切块，只按字节范围从最�
 
 | 目标 | 内容 |
 | :--- | :--- |
-| `SnugCore` | 纯逻辑：远控适配层的端口与连接判定、会话、自检报告 `RemoteCheck`（`Remote/`）、屏幕调度（见下）、屏幕适配 `ScreenFit`、机型库 `DeviceCatalog`、手势层（各家整理的端口 `TouchNormalizer`、分派 `TouchPipeline`、共用翻译 `TouchTranslator`，`Touch/`）、截图 `Screenshots`、还原记录、配置、日志、启动参数、更新包格式。系统能力抽象为协议，测试中使用假实现 |
+| `SnugCore` | 纯逻辑：远控适配层的端口与连接判定、会话、自检报告 `RemoteCheck`（`Remote/`）、屏幕调度（见下）、屏幕适配 `ScreenFit`、可调分辨率 `ScreenResolution`、机型库 `DeviceCatalog`、手势层（各家整理的端口 `TouchNormalizer`、分派 `TouchPipeline`、共用翻译 `TouchTranslator`，`Touch/`）、截图 `Screenshots`、还原记录、配置、日志、启动参数、更新包格式。系统能力抽象为协议，测试中使用假实现 |
 | `SnugSystem` | 系统层：`CGVirtualDisplay` 建屏与撤屏、辅助进程切换分辨率档位、设主屏与还原排列 `DisplayArrangementService`、辅助功能接口移动窗口、按进程发送字号快捷键、手势事件监听 `TouchTap`、ScreenCaptureKit 截图、远控自检的取证工具 `RemoteCheckTools` |
 | `RemoteUU`、`RemoteUUSystem` | UU远程 的适配器：纯逻辑一个目标、调系统一个目标（见「远控适配层」） |
 | `RemoteCrossDesk`、`RemoteCrossDeskSystem` | CrossDesk 的适配器：按「共享桌面」电源断言判在场、手势整理（绝对鼠标的方言）、跟读日志推算各格推的屏（它只在启动时认屏）、兼容自检与诊断命令 |
@@ -100,8 +100,8 @@ App 将本机已安装的 Snug 按同样方式切块，只按字节范围从最�
 SnugSystem      → SnugCore
 RemoteUU        → SnugCore                         纯逻辑：信号怎么认、怎么算在场（只 import Foundation、SnugCore）
 RemoteUUSystem  → RemoteUU, SnugSystem, SnugCore   调系统：实现 RemoteAdapter、诊断命令
-Snug            → SnugCore, SnugSystem, RemoteUUSystem；只有 Snug/App/Remotes.swift 认识适配器
-RemoteContractTests → SnugCore, 每家的纯逻辑目标（RemoteUU）
+Snug            → SnugCore, SnugSystem, 每家的系统目标（RemoteUUSystem、RemoteCrossDeskSystem）；只有 Snug/App/Remotes.swift 认识适配器
+RemoteContractTests → SnugCore, 每家的纯逻辑目标（RemoteUU、RemoteCrossDesk）
 ```
 
 `Snug/App/Remotes.swift` 是唯一登记处：`AppController` 的适配器列表、资源库的排除名单、手势接管的进程、诊断命令都从这里取。`scripts/snug check` 先查边界：核心、系统层、核心测试的代码行不出现任何一家远控的名字，只有登记处 import 适配器，适配器的纯逻辑只依赖 SnugCore，测试目标与 `Tests/` 目录一一对应，`Sources/Remotes` 下每家都有三个目标、登记和契约驱动（条目见 [接入新的远控](remotes/README.md#防回潮)）。接一家新的远控见 [接入新的远控](remotes/README.md)。
