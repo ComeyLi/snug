@@ -27,7 +27,7 @@ metadata:
 - **截图规格**：设为主屏不拍整屏，用设置页截图；MacBook 原版与 Snug 对比都裁掉顶部 33 点刘海；iPad 四边不裁；横屏手机裁掉左侧 UU 黑栏、留工具栏。17 Pro Max 原图裁成 `crop=1320:2595:0:273,pad=1320:2598:0:0:black`（ffmpeg，sips 裁不动），和旧图对齐
 - **Mac 端截图**自己渲染：设置页 `.build/debug/Snug --render-settings <目录>`；欢迎页、关于页用正式版 `/Applications/Snug.app/Contents/MacOS/Snug --render-about <目录>`（调试版图标是文件夹、版本显示「开发版」）。安装一节三张都补到 1040×1096
 - **GitHub 的限制**：删 `<video>`，录屏用 animated WebP、MP4 给链接；外链图片经 camo 代理，上限约 5 MiB，原样转发不压缩
-- **camo 会缓存坏图**：11-18 是空图（200、content-length 0）；11-30 是截断的图（200，content-length 就是截断后的长度：动图 4,968,074 只剩 4 MiB、一张截图只剩 1 MiB，共 5 张），缓存年龄约 3 天，即推完几天后 camo 重新回源时取坏的，推完那次验过也挡不住。我们的缓存头一年 immutable，不清就一直坏。页面上表现为图位空白。修法：camo 地址是 `camo.githubusercontent.com/<签名>/<源地址的十六进制>`，按源地址的十六进制在页面 HTML 里找（页面 503 时用 `gh api -H 'Accept: application/vnd.github.html' repos/zephyr4123/snug/contents/README.en.md` 取渲染结果），`curl -X PURGE <camo 地址>` 后重取，逐张比源站和 camo 的字节数。主人说图不见了，先全量比一遍
+- **camo 会缓存坏图**：11-18 存成空图，11-30 存成截断的（动图只剩 4 MiB，共 5 张），推完几天后 camo 重新回源时才坏，推完验过也挡不住；我们的缓存头一年 immutable，不清就一直坏，页面上是一块空白。主人说图不见了（或推完 README）就跑 `snug ops camo`：逐张核对内容指纹，坏的 PURGE 后重取（成因和判法在 `cli/tools/camo.py` 开头）
 - **动图体积**几乎全在整屏滚动的帧上，超了用 img2webp 只降滚动段的 `-q`
 - **录屏打码**：Vision `boundingBox(for:)` 按字符范围定位，只糊「用户名@机器名」那一截；逐帧复查，拿原画做对照
 
