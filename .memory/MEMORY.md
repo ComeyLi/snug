@@ -9,12 +9,12 @@
 - [发版](project-release.md) — 只走 scripts/snug；个人 Developer ID（29898YBGWD）公证；gh 绑定 zephyr4123 并写明 -R；版本号与更新日志口径；发版后不替主人装；比较日期别用 <=、>=（27.2 测试版会崩）
 - [国内源与 README](project-domestic-mirror.md) — dl.zephyrxiang.com/snug/；看下载量；证书 2027-01-12 到期；README 结构、截图规格、camo 的坑；GitHub 简介随 README 同步改
 - [演示录制（进行中）](project-demo-recording.md) — 三块屏原画并排，正式素材和粗剪已就绪；全在 footage/（绝不进 git），主人说交接时才交给 kineto
-- [UU远程 VIP 与横向扩展](project-uu-vip.md) — 12-01 起多屏、虚拟屏纳入 VIP：对外立场、免费版不实测；11-19 定专注 UU、暂不接 RustDesk 等其他远控
+- [UU远程 VIP 与别家远控](project-uu-vip.md) — 12-01 起多屏、虚拟屏纳入 VIP：对外立场以 README 为准、免费版不实测；接不接别家逐家由主人定（11-30 连连控找来）
 - [无显示器的 Mac（issue #8，已关）](project-headless-mac.md) — 手机屏会顶掉默认屏；退出入口已发布（CrossDesk 下退出不撤屏），替身主屏方案已定、缺实机验证
-- [多屏](project-multi-screen.md) — 三条原则、拍板（电脑屏入口 11-24 已更正）、UU 与 macOS 实测、没做完的、还欠着的对外承诺；设计记录在 git 历史里
+- [多屏](project-multi-screen.md) — 三条原则、拍板、UU 与 macOS 实测、没做完的、开着的需求；设计记录在 git 历史里
 - [分辨率](project-resolution.md) — #54、#66：11-27 拍板的交互与范围，随 2.10.0 发布、issue 已关；面板变小定为接受；还差真手机上试单指滑动
-- [远控适配层（11-19 合入）](project-remote-adapter.md) — 对接 UU 的部分可替换、给社区留口子；设计记录 docs/remote-adapter 保留；约定、门禁、技术债
-- [CrossDesk（PR #58）](project-crossdesk.md) — 已合并、随 2.8.0 发布；欠 CrossDesk 一个热插拔 PR（#200、#225）；上下文在 docs/remote-adapter/crossdesk/README.md
+- [远控适配层](project-remote-adapter.md) — 已接 UU、CrossDesk，核心不认识任何一家；接入指南 docs/remotes；约定、门禁、技术债
+- [CrossDesk（PR #58）](project-crossdesk.md) — 已合并、随 2.8.0 发布；欠 CrossDesk 一个热插拔 PR（#200、#225）；#62 对方 11-26 已交材料、还没看
 - [向日葵官方适配](project-sunlogin-port.md) — skyvense/snug-sunlogin，主人定称「向日葵官方适配」、答应放醒目位置；与个人社区移植分开写
 - [界面原型与令牌](project-ui-redesign.md) — 界面以 design/prototype 为准、令牌在 design/design-tokens.json；先改原型再改代码
 - [产品思维](feedback-product-thinking.md) — 用户无感、可选不强制、隔离干净；不为了做而做；能根治不打补丁、能通用不为单个 App 适配
@@ -24,6 +24,7 @@
 - [对外文案](feedback-doc-writing.md) — 书面语、短语式、简短干练；提炼不照抄；第三方只陈述事实；打码只糊一小块
 - [回复 issue](feedback-issue-replies.md) — 主人第一人称；修好发版的 bug、做完发版的需求都回复后关掉，有问题请对方另开新 issue；婉拒讲清定位、语气平和；做不到的要把实测和论证讲闭环；主人说发就不再审
 - [直接修不建 issue](feedback-direct-fix-no-issues.md) — bug 直接修、重构直接做，追溯靠 commit 信息
+- [记忆保鲜](feedback-memory-hygiene.md) — 拍板被推翻当场改原记忆；发版、关 issue 后改成结果；过时的记忆和文档一律清掉
 - [Workflow 使用](feedback-workflow-scale.md) — 起之前先跟主人确认；设计、原型绝不起；小 bug 修复、文案不审；大改动审一轮，维度含正确性、架构、工程审美、去冗余；5 个左右、一个核实者
 - [先内核后门面](feedback-core-before-facade.md) — 内核打通、实测过再统一改 README 等门面；一个时刻只专注一件事
 - [外部 PR 直接改](feedback-pr-direct-commit.md) — 要合的 PR 直接在作者分支上追加 commit，不退回让作者返工
