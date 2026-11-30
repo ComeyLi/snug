@@ -1,14 +1,40 @@
-// 解析 `log stream --style ndjson` 里 UURemoteServer 抓屏的几类事件（屏的描述、抓屏流的登记输出、开推、停、释放），交给 CaptureStreams。
-// 这些行来自 ScreenCaptureKit 的调试日志，格式不是公开接口，所以只认几条稳定的关键字，
-// 认不出的行一律忽略。格式变了，认不出开始事件时推流信号缺席，停止和释放都认不出时推流会一直显示在进行，后果见 ConnectionTracker。
+// 推流日志：远控用 ScreenCaptureKit 抓屏时，ScreenCaptureKit 在抓屏的进程里打的几类调试日志（屏的描述、抓屏流的登记输出、开推、停、释放）。
+// 走 ScreenCaptureKit 的远控打的都是这一种，各家只差哪个进程在抓、声音走哪一路（CaptureSource）。
+// 解析在这里，推流表在 CaptureStreams，盯日志的子进程在系统层的 CaptureLogWatcher。
+// 这些行不是公开接口，所以只认几条稳定的关键字，认不出的行一律忽略。格式变了，认不出开始事件时推流信号缺席，
+// 停止和释放都认不出时推流会一直显示在进行，后果见 ConnectionTracker。
 // ScreenCaptureKit 自己停流时还会打一句不带地址的「Stopping stream due to」，紧跟着每路流都有带地址的停止（2026-11-12 四次都是），不另外认
 import Foundation
-import SnugCore
+
+/// 一家远控的声音走哪一路抓屏流：决定哪几路流推的是用户在看的屏
+public enum CaptureAudio: Equatable, Sendable {
+    /// 另起一路只为传声音，挂在主屏上，不是用户在看的屏（UU远程：远程开头紧跟画面起一路，推到远程结束）
+    case separateStream
+    /// 和画面同一路：每路流都同时登记画面和声音输出（连连控）
+    case withPicture
+}
+
+/// 一家远控怎么抓屏：哪个进程在抓（日志按它过滤，回看只认它此刻的进程号），声音走哪一路
+public struct CaptureSource: Equatable, Sendable {
+    /// 抓屏进程的可执行文件名，也是日志里的进程名
+    public let process: String
+    public let audio: CaptureAudio
+
+    public init(process: String, audio: CaptureAudio) {
+        self.process = process
+        self.audio = audio
+    }
+
+    /// `log stream` / `log show` 的 --predicate：只要这个进程打的、解析器认得的几类行
+    public var predicate: String {
+        "process == \"\(process)\" AND (" + CaptureLogParser.keywords.map { "eventMessage CONTAINS \"\($0)\"" }.joined(separator: " OR ") + ")"
+    }
+}
 
 /// stream：SCStream 对象的地址。同一进程里同时开着的流各不相同，停了以后可能给新开的流用
-package enum CaptureLogEvent: Equatable, Sendable {
+public enum CaptureLogEvent: Equatable, Sendable {
     /// -[SCDisplay initWithDict:] … displayID=N：ScreenCaptureKit 描述了一块屏。
-    /// UU 枚举全部屏幕时每块都会出现一次，为要推的那块建过滤器时再出现一次，紧接着推流开始
+    /// 开推前先枚举全部屏幕，每块出现一次；为要推的那块建过滤器时再出现一次，紧接着推流开始
     case displayDescribed(DisplayID)
     /// -[SCStream addStreamOutput:type:…] 0x… type=N，N 不是 0（画面）而是 1（声音）或 2（麦克风）：这路流带声音
     case soundAdded(stream: UInt64)
@@ -16,47 +42,46 @@ package enum CaptureLogEvent: Equatable, Sendable {
     case captureStarted(stream: UInt64)
     /// -[SCStream stopCaptureWithCompletionHandler:] 0x…
     case captureStopped(stream: UInt64)
-    /// -[SCStream dealloc] 0x…：这路流的对象释放了。紧跟在停之后（11-23 六路流都是 6～36 毫秒），停的那句没记到时靠它收尾
+    /// -[SCStream dealloc] 0x…：这路流的对象释放了。紧跟在停之后（2026-11-23 六路流 6～36 毫秒，2026-11-30 0.3 秒），停的那句没记到时靠它收尾
     case released(stream: UInt64)
 }
 
-package struct CaptureLogRecord: Equatable, Sendable {
-    package let date: Date
-    package let event: CaptureLogEvent
-    /// 打这条日志的 UURemoteServer 进程号；读不到为 nil
-    package let processID: pid_t?
+public struct CaptureLogRecord: Equatable, Sendable {
+    public let date: Date
+    public let event: CaptureLogEvent
+    /// 打这条日志的进程号；读不到为 nil
+    public let processID: pid_t?
 
-    package init(date: Date, event: CaptureLogEvent, processID: pid_t? = nil) {
+    public init(date: Date, event: CaptureLogEvent, processID: pid_t? = nil) {
         self.date = date
         self.event = event
         self.processID = processID
     }
 }
 
-package struct CaptureLogParser {
+public struct CaptureLogParser {
     /// classify 认的几类行都含其中一个词。log 子进程按它过滤：Snug 少收、少解析，回看几个小时的日志也只有几百行
     static let keywords = ["SCDisplay initWithDict:", "CaptureWithCompletionHandler:]", "addStreamOutput:type:", "SCStream dealloc]"]
-    /// `log stream` / `log show` 的 --predicate
-    package static let predicate = "process == \"\(UURemote.serverProcess)\" AND ("
-        + keywords.map { "eventMessage CONTAINS \"\($0)\"" }.joined(separator: " OR ") + ")"
 
+    private let process: String
     private let formatter: DateFormatter
 
-    package init() {
+    public init(_ source: CaptureSource) {
+        process = source.process
         formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         // log 的 ndjson 时间戳形如 2026-11-12 19:01:43.417100-0800
         formatter.dateFormat = "yyyy-MM-dd HH:mm:ss.SSSSSSZ"
     }
 
-    /// 一行 ndjson → 事件；不是 UURemoteServer 的、认不出的、非 JSON 的都返回 nil
-    package func parse(line: String) -> CaptureLogRecord? {
+    /// 一行 ndjson → 事件；不是抓屏进程打的、认不出的、非 JSON 的都返回 nil
+    public func parse(line: String) -> CaptureLogRecord? {
         guard line.hasPrefix("{"),
               let object = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
               let message = object["eventMessage"] as? String,
               let stamp = object["timestamp"] as? String,
               let date = formatter.date(from: stamp) else { return nil }
-        if let process = object["processImagePath"] as? String, !process.hasSuffix("/" + UURemote.serverProcess) { return nil }
+        if let path = object["processImagePath"] as? String, !path.hasSuffix("/" + process) { return nil }
         let processID = (object["processID"] as? Int).flatMap(pid_t.init(exactly:))
         return Self.classify(message).map { CaptureLogRecord(date: date, event: $0, processID: processID) }
     }
@@ -82,13 +107,15 @@ package struct CaptureLogParser {
 }
 
 /// 把 log 子进程的输出切成行再解析：一行常被切在两块数据里，按字节攒到换行再解码（先解码会把切在中间的汉字解坏）
-package struct CaptureLogLineBuffer {
+public struct CaptureLogLineBuffer {
     private var pending = Data()
-    private let parser = CaptureLogParser()
+    private let parser: CaptureLogParser
 
-    package init() {}
+    public init(_ source: CaptureSource) {
+        parser = CaptureLogParser(source)
+    }
 
-    package mutating func feed(_ data: Data) -> [CaptureLogRecord] {
+    public mutating func feed(_ data: Data) -> [CaptureLogRecord] {
         pending.append(data)
         var records: [CaptureLogRecord] = []
         while let newline = pending.firstIndex(of: 0x0A) {
@@ -99,7 +126,7 @@ package struct CaptureLogLineBuffer {
     }
 
     /// 输出结束：最后一行可能没有换行
-    package mutating func finish() -> [CaptureLogRecord] {
+    public mutating func finish() -> [CaptureLogRecord] {
         defer { pending.removeAll() }
         return parse(pending).map { [$0] } ?? []
     }

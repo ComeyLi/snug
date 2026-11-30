@@ -8,7 +8,7 @@ private let serverPID: pid_t = 4242
 
 /// 推流事件取自夹具 2224（11-23 本机两次远程）：画面开在主屏 1、声音流挂在 1，先后切到手机屏 32、33
 private func records(_ name: String) throws -> [CaptureLogRecord] {
-    let parser = CaptureLogParser()
+    let parser = CaptureLogParser(UURemote.capture)
     return try UUFixtures.lines(name).compactMap { parser.parse(line: $0) }
         .map { CaptureLogRecord(date: $0.date, event: $0.event, processID: serverPID) }
 }

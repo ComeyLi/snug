@@ -4,9 +4,9 @@ UU远程 的适配器，接入方式见 [接入新的远控](README.md)，核心
 
 | 位置 | 内容 |
 | :--- | :--- |
-| `Sources/Remotes/UU/Logic`（`RemoteUU`） | 身份 `UURemote`、三路信号 `UUSignals`、控制端表格 `ControllerTable`、推流日志 `CaptureLogParser` 与推流表 `CaptureStreams`、进程 `UUProcessWatch`、自检判定 `UUCheck` |
-| `Sources/Remotes/UU/System`（`RemoteUUSystem`） | 适配器 `UURemoteAdapter`、读界面 `UUAccessibility` 与 `ControllerReader`、盯推流日志 `CaptureLogWatcher`、进程与覆盖窗口 `UURemoteApp`、诊断 `UUDump` 与 `UUCheckRun` |
-| `Tests/Remotes/UU`（`RemoteUUTests`） | 以上纯逻辑的测试，推流日志夹具 `Fixtures/` |
+| `Sources/Remotes/UU/Logic`（`RemoteUU`） | 身份 `UURemote`、三路信号 `UUSignals`、控制端表格 `ControllerTable`、抓屏方式 `UURemote.capture`（推流日志的解析、推流表、监听各家共用，在 `SnugCore` 和 `SnugSystem`）、进程 `UUProcessWatch`、自检判定 `UUCheck` |
+| `Sources/Remotes/UU/System`（`RemoteUUSystem`） | 适配器 `UURemoteAdapter`、读界面 `UUAccessibility` 与 `ControllerReader`、进程与覆盖窗口 `UURemoteApp`、诊断 `UUDump` 与 `UUCheckRun` |
+| `Tests/Remotes/UU`（`RemoteUUTests`） | 以上纯逻辑的测试，推流日志夹具 `Fixtures/` 的回放 |
 
 ## 身份
 

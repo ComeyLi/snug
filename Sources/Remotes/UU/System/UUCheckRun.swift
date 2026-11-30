@@ -28,10 +28,10 @@ package enum UUCheckRun {
             + linkers.sorted { $0.key < $1.key }.map { "\($0.key)：\($0.value.joined(separator: "、"))" }
             + ["\(UURemote.serverProcess)：\(servers.joined(separator: "、"))"]).joined(separator: "\n")
 
-        let captureLog = showLog(["--last", "\(hours)h", "--predicate", CaptureLogParser.predicate])
+        let captureLog = showLog(["--last", "\(hours)h", "--predicate", UURemote.capture.predicate])
         var capture: [CaptureLogRecord]?
         if let captureLog {
-            var buffer = CaptureLogLineBuffer()
+            var buffer = CaptureLogLineBuffer(UURemote.capture)
             capture = buffer.feed(Data(captureLog.utf8)) + buffer.finish()
             files["uu-capture.ndjson"] = captureLog
         }

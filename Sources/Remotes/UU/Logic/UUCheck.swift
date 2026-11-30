@@ -8,7 +8,7 @@ import SnugCore
 package enum UUCheck {
     /// 最近一次核对过（自检无问题、手机实测无误）的 UU远程 版本，报告里拿它对照。核对完新版本后改这里
     package static let verifiedVersion = "4.48.1"
-    /// UU 用它抓屏：推流日志里的屏描述、登记输出、开推、停止与释放都是它打的（见 CaptureLogParser）
+    /// UU 用它抓屏：推流日志里的屏描述、登记输出、开推、停止与释放都是 ScreenCaptureKit 打的（见 CaptureLog）
     package static let captureFramework = "ScreenCaptureKit"
     /// Snug 记到的远程开始，前后这么久内 UU 日志里有推流开始，就算对上
     static let matchWindow: TimeInterval = 15
@@ -124,7 +124,7 @@ package enum UUCheck {
             return [RemoteCheck.Item(status: .warn, title: "推流日志", detail: "读不出系统日志（log show 失败），推流相关各项无从核对")]
         }
         // 照正式运行的方式回放：每次推流开始时，此刻认定在推哪块屏
-        var streams = CaptureStreams()
+        var streams = CaptureStreams(audio: UURemote.capture.audio)
         var starts: [(date: Date, display: DisplayID?)] = []
         var stops = 0, sounds = 0
         for record in records {

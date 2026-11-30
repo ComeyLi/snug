@@ -46,7 +46,7 @@ struct UUDriver: RemoteDriver {
     /// 按顺序回放这几条推流事件，再在最后一条之后问推流状态
     private func signals(_ table: ControllerTable, capture events: [CaptureLogEvent]) -> RemoteObservation {
         let start = Date(timeIntervalSinceReferenceDate: 0)
-        var streams = CaptureStreams()
+        var streams = CaptureStreams(audio: UURemote.capture.audio)
         for (i, event) in events.enumerated() { streams.apply(CaptureLogRecord(date: start + Double(i) * 0.1, event: event)) }
         let now = start + 1
         return UUSignals(overlayVisible: false, controllers: table, captureActive: streams.isActive(at: now))
