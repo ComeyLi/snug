@@ -16,7 +16,7 @@
 | `snug release mirror <版本>` | 将 GitHub 上已公开的版本补传至国内源：安装包从 GitHub 下载，校验一致后上传；有应用内更新文件的版本一并补传 |
 | `snug ops media <文件…>` | 将 README 使用的图片与视频上传至国内源并输出地址；视频仅重新封装（不重新编码），并去除录制时间、地点等元数据 |
 | `snug ops camo` | README 的图在 GitHub 上显示为空白时：经 GitHub 图片代理（camo）逐张核对内容指纹，坏的清掉 camo 的缓存重取；成因与判法见 `cli/tools/camo.py` 开头 |
-| `snug ops stats` | 统计安装包下载量（只读）：GitHub Release 与国内源分别计算后相加，扣除自测；口径见下文「国内源」中的「下载量」 |
+| `snug ops stats` | 统计安装包下载量（只读）：先同步国内源的 CDN 访问日志，再将 GitHub Release 与国内源分别计算后相加，扣除自测；口径见下文「国内源」中的「下载量」 |
 | `snug self link` / `unlink` | 装上 / 去掉 `snug` 命令 |
 
 **目录**：依赖单向，入口 → 分组 → 共用部件 → `common`，分组之间互不加载。
@@ -64,8 +64,7 @@
 | `MAC_NOTARY_PROFILE` | `xcrun notarytool store-credentials` 存储的公证档案名 |
 | `GH_CONFIG_DIR` / `GITHUB_ACCOUNT` | 发布所用的 GitHub 账号 |
 | `COS_BUCKET` / `COS_REGION` | 国内源所在的 COS 桶与地域 |
-| `COS_CREDENTIAL` / `COS_SECRETS_LOADER` | 腾讯云密钥的凭据名与按需加载器（提供 `withkey`）；环境中已有 `TENCENTCLOUD_SECRET_ID` / `TENCENTCLOUD_SECRET_KEY` 时可留空 |
-| `SPEAKMORE_STATS` | SpeakMore 仓库中的 `.stats` 目录（含 `logs/` 与 `self-ips.json`），`stats` 从中读取国内源的访问日志 |
+| `COS_CREDENTIAL` / `COS_SECRETS_LOADER` | 腾讯云密钥的凭据名与按需加载器（提供 `withkey`），上传与拉取访问日志共用；环境中已有 `TENCENTCLOUD_SECRET_ID` / `TENCENTCLOUD_SECRET_KEY` 时可留空 |
 
 ## 国内源
 
@@ -80,15 +79,15 @@
 | `media/<名称>.<指纹>.<后缀>` | README 的图片与视频，内容变化时地址随之变化 | 一年 |
 
 - 每个对象记录 sha256：重复上传时内容一致即跳过，不一致即拒绝
-- 上传使用的 Python 环境位于 `.snug/venv`（不纳入版本控制），依赖版本锁定在 `cli/tools/cos-requirements.txt`，缺失时自动安装
+- 上传与拉取访问日志使用的 Python 环境位于 `.snug/venv`（不纳入版本控制），依赖版本锁定在 `cli/tools/cos-requirements.txt`，缺失时自动安装
 - GitHub 的 README 不播放外链视频：README 中的动态演示使用动图，完整视频以链接形式提供
 
-**下载量**（`snug ops stats`，计算位于 `cli/tools/download_stats.py`，单测随 `snug dev check` 运行）
+**下载量**（`snug ops stats`，同步日志位于 `cli/tools/cdn_logs.py`，计算位于 `cli/tools/download_stats.py`，单测随 `snug dev check` 运行）
 
 - GitHub Release：只计 `.dmg`。`update.json`（App 检查更新）、`.sha256` 与 `.pack` 的下载数单独列出，不计入；每个版本扣除一次 `ship` 从下载地址的核对
 - 国内源：读取 CDN 访问日志，按「传输字节 ÷ 安装包大小」折算为完整下载次数，同一 IP 同一天最多计一次；`latest/Snug.dmg` 按当时最新的版本折算
-- 国内源与 SpeakMore 共用 CDN 域名，访问日志由 SpeakMore 的 `stats` 拉取并缓存，本命令只读该缓存、不使用密钥；日志超过 6 小时未更新时会提示先刷新
-- 自测来源：SpeakMore 记录的本机出口，以及用 curl 拉取版本目录下 `update.json` 或 `.pack` 的来源（仅 `ship` / `mirror` 核对时如此）。用 curl 拉取 `media/` 或安装包的来源不视为自测：Linux 上的 curl、读取 README 的 AI 工具、替用户安装的 AI 助手都会这样请求
+- 每次运行先将下载域名的 CDN 访问日志（按小时分文件，国内与海外分开）同步到 `.snug/stats/logs/`，只下载未缓存或大小与 CDN 不一致的文件，需要腾讯云密钥。首次运行补齐 CDN 保留的 30 天，之后每次只下载新增的一两份；缓存长期保留，因此每月至少运行一次即可连续统计。日志含用户 IP，只存放在本机。日志最后一行超过 6 小时时会提示 CDN 日志延迟
+- 自测来源：每次运行记录的本机出口（只存 IP 的 sha256，位于 `.snug/stats/self-ips.json`），以及用 curl 拉取版本目录下 `update.json` 或 `.pack` 的来源（仅 `ship` / `mirror` 核对时如此）。用 curl 拉取 `media/` 或安装包的来源不视为自测：Linux 上的 curl、读取 README 的 AI 工具、替用户安装的 AI 助手都会这样请求
 
 ## 应用内更新
 

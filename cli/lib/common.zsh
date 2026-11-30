@@ -14,7 +14,8 @@ typeset -gr DOWNLOAD_BASE="https://dl.zephyrxiang.com/$COS_PREFIX"
 #   build/Snug.app      测试版（dev app、install），发版的 dist 也在这里组装
 #   dist/<版本>/        可分发的安装包（release dist、ship）
 #   machine.env         本机配置（样板 cli/machine.env.example）
-#   venv/               传国内源用的 Python 环境，缺了自动装
+#   venv/               国内源用的 Python 环境（传文件、拉访问日志），缺了自动装
+#   stats/              国内源的 CDN 访问日志缓存和本机出口（ops stats），日志里有用户 IP
 #   lab/、android-sdk/  实验台的产物和安卓 SDK（dev lab）
 typeset -gr SNUG_DIR=.snug
 typeset -gr APP=$SNUG_DIR/build/Snug.app

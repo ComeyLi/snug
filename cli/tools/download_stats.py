@@ -4,13 +4,12 @@
 # - GitHub Release：API 的 download_count 按文件计，update.json（App 查更新）、.sha256、.pack 都在里面，
 #   只有 .dmg 是安装。ship 发版时会从 GitHub 的下载地址把每个包拉一次核对，每版扣一次；
 #   自己从 GitHub 下的认不出来，扣不干净
-# - 国内源：读 CDN 访问日志。dl.zephyrxiang.com 和 SpeakMore 共用，日志由 SpeakMore 的 stats 拉下来缓存，
-#   这里只读那份缓存。每个安装包按「传出去的字节 ÷ 包的大小」折算成完整下载次数（分段下、断点续传、
+# - 国内源：读 CDN 访问日志。日志由 cdn_logs.py 同步进 .snug/stats/，这里只读那份缓存。每个安装包按「传出去的字节 ÷ 包的大小」折算成完整下载次数（分段下、断点续传、
 #   下到一半断掉都不会把数撑大）；同一个 IP 同一天最多算一次（多线程下载器会分段重复拉），
 #   代价是公司、学校这类共用出口的同一天只算一次
 #
 # 认自己的来源 IP（整段时间都算自测）：
-# - SpeakMore 记下的本机出口（self-ips.json 里存的是 IP 的 sha256）
+# - 记下的本机出口（cdn_logs.py 每次跑都记，self-ips.json 里存的是 IP 的 sha256）
 # - curl 拉某个版本目录下的 update.json 或 .pack：只有 ship / mirror 从下载地址核对时这么拉。
 #   App 查更新走 latest/update.json，下 .pack 的 UA 是 Snug/…
 # 不能当自测的：curl 拉 media/ 下的 README 图片（各版本 Linux curl、AI 工具读 README 都会拉）；
@@ -30,7 +29,7 @@ from pathlib import Path
 
 BEIJING = timezone(timedelta(hours=8))
 LATEST_DMG = "/snug/latest/Snug.dmg"
-# 日志比这更旧就提醒先刷新 SpeakMore 的缓存
+# 日志最后一行比这更旧就提醒：CDN 的日志晚到了，最近的数偏少
 STALE_AFTER = timedelta(hours=6)
 
 # 腾讯云 CDN 访问日志一行：时间 IP 域名 路径 字节 省份 运营商 状态码 来源 耗时 "UA" "Range" 方法 ……
@@ -218,7 +217,7 @@ def render(github: GithubCount, mirror: MirrorCount, logs_until: datetime | None
     others = " · ".join(f"{name} {n}" for name, n in sorted(github.others.items()))
     lines += ["", f"不算下载（GitHub 上的其他文件）：{others or '无'}"]
     if logs_until is None or now - logs_until > STALE_AFTER:
-        lines += ["", "⚠️  日志缓存不新：先在 SpeakMore 仓库跑一次 scripts/release/with-cos-key.sh npm run stats 刷新"]
+        lines += ["", "⚠️  国内源的访问日志超过 6 小时没有新的：CDN 的日志晚到了，最近的数偏少"]
     return "\n".join(lines)
 
 
@@ -244,8 +243,8 @@ def read_known(path: Path) -> set[str]:
 def main(argv: list[str]) -> None:
     parser = argparse.ArgumentParser(description="Snug 安装包下载量（只读）")
     parser.add_argument("--releases", type=Path, required=True, help="gh api 取的 Release，一行一个 JSON")
-    parser.add_argument("--logs", type=Path, required=True, help="SpeakMore 缓存的 CDN 访问日志目录")
-    parser.add_argument("--self-ips", type=Path, required=True, help="SpeakMore 记下的本机出口（sha256）")
+    parser.add_argument("--logs", type=Path, required=True, help="CDN 访问日志的缓存目录（cdn_logs.py 同步的）")
+    parser.add_argument("--self-ips", type=Path, required=True, help="记下的本机出口（sha256，cdn_logs.py 记的）")
     args = parser.parse_args(argv)
     releases = parse_releases([json.loads(text) for text in args.releases.read_text().splitlines() if text.strip()])
     rows = read_logs(args.logs)
