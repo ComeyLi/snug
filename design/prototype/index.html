@@ -117,13 +117,84 @@
           <div class="group">
             <div class="row">
               <span class="tile" style="--c: var(--mac-tile-main-screen)"><i class="sym" data-s="menubar.rectangle"></i></span>
-              <div class="text">设为主屏<span class="detail">远程时用这块屏当主屏，结束后还原</span></div>
+              <div class="text">设为主屏<span class="detail">常驻并作为 Mac 的主屏</span></div>
               <span class="popup">不改<i class="sym" data-s="chevron.up.chevron.down"></i></span>
             </div>
           </div>
         </div>
       </div>
       <figcaption><b>设置 · 屏幕</b>原来一页到底的内容拆开。这一页只管「有哪几块屏、开不开、用哪块当主屏」；点 ⓘ 进那块屏的详情。正在看的屏标「在看」。列表下面一行写结论，末尾的「为什么？」点开看理由（这里画的是点开的样子）。</figcaption>
+    </figure>
+
+    <!-- 设置 · 屏幕 · 提前准备虚拟屏 -->
+    <figure class="frame">
+      <div class="window">
+        <div class="titlebar"><div class="lights"><i></i><i></i><i></i></div><span class="title">屏幕</span></div>
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" aria-selected="true"><i class="sym" data-s="rectangle.on.rectangle"></i>屏幕</button>
+          <button class="tab" role="tab"><i class="sym" data-s="hand.point.up.left"></i>触控</button>
+          <button class="tab" role="tab"><i class="sym" data-s="gearshape"></i>通用</button>
+        </div>
+        <div class="pane">
+          <div class="group">
+            <div class="row status-row">
+              <span class="tile status-tile" style="--c: var(--mac-status-waiting)"><i class="sym" data-s="iphone"></i></span>
+              <div class="text"><b>等待连接</b></div>
+            </div>
+          </div>
+
+          <div class="group-title">屏幕</div>
+          <div class="group">
+            <div class="row">
+              <span class="tile" style="--c: var(--mac-tile-screen)"><i class="sym" data-s="iphone"></i></span>
+              <div class="text">Snug 手机屏<span class="detail">竖 · iPhone 17 Pro Max</span></div>
+              <span class="toggle" role="switch" aria-checked="true"></span>
+              <i class="sym info" data-s="info.circle" title="详情"></i>
+            </div>
+            <div class="row">
+              <span class="tile" style="--c: var(--mac-tile-screen)"><i class="sym" data-s="ipad.landscape"></i></span>
+              <div class="text">Snug iPad<span class="detail">横 · iPad（第 10 代）</span></div>
+              <span class="toggle" role="switch" aria-checked="true"></span>
+              <i class="sym info" data-s="info.circle" title="详情"></i>
+            </div>
+          </div>
+          <div class="list-foot">
+            <div class="foot-line">同一时间只用到一块屏，用不到的可以关掉。<button class="foot-link">为什么？</button></div>
+            <span class="button"><i class="sym" data-s="plus"></i>添加屏幕…</span>
+          </div>
+
+          <div class="group">
+            <div class="row">
+              <span class="tile" style="--c: var(--mac-tile-main-screen)"><i class="sym" data-s="menubar.rectangle"></i></span>
+              <div class="text">提前准备虚拟屏<span class="detail">CrossDesk、连连控 需开启；UU远程 无需<span class="help-anchor"><button class="foot-link" aria-expanded="true">为什么？</button>
+                <div class="popover" role="dialog" aria-label="谁需要提前准备">
+                  <b>谁需要提前准备</b>
+                  <div class="pop-row">
+                    <i class="sym" data-s="power"></i>
+                    <div><b>CrossDesk</b><span>启动时才识别新屏幕，重启后生效</span></div>
+                  </div>
+                  <div class="pop-row">
+                    <i class="sym" data-s="link"></i>
+                    <div><b>连连控</b><span>连接时才识别新屏幕，下次连接生效</span></div>
+                  </div>
+                  <div class="pop-row">
+                    <i class="sym" data-s="checkmark.circle"></i>
+                    <div><b>UU远程</b><span>随时识别新屏幕，无需开启</span></div>
+                  </div>
+                  <p class="pop-foot">开启后屏幕常驻，无人远程时也在线</p>
+                </div>
+              </span></span></div>
+              <span class="toggle" role="switch" aria-checked="false"></span>
+            </div>
+            <div class="row">
+              <span class="tile" style="--c: var(--mac-tile-main-screen)"><i class="sym" data-s="menubar.rectangle"></i></span>
+              <div class="text">设为主屏<span class="detail">常驻并作为 Mac 的主屏</span></div>
+              <span class="popup">不改<i class="sym" data-s="chevron.up.chevron.down"></i></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption><b>设置 · 屏幕 · 提前准备虚拟屏</b>装了 CrossDesk、连连控这类不随时识别新屏幕的远控才显示。说明行写结论：哪家要开、哪家不用（名字取登记处，按识别新屏幕的时机分）；「为什么？」里每家一行，写时机和开启后要做什么，最后一句是代价。打开前的确认框只讲代价和下一步。</figcaption>
     </figure>
 
     <!-- 添加屏幕 -->
