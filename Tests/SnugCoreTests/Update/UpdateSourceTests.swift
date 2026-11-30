@@ -6,7 +6,7 @@ import Testing
 struct UpdateSourceTests {
     private let version = Version(major: 2, minor: 1, patch: 0)
 
-    @Test("腾讯云：latest/update.json 和 v<版本>/ 下的包，与 scripts/snug 传的位置一致")
+    @Test("腾讯云：latest/update.json 和 v<版本>/ 下的包，与 snug release 传的位置一致")
     func tencent() {
         let source = UpdateSource.tencent
         #expect(source.feedURL.absoluteString == "https://dl.zephyrxiang.com/snug/latest/update.json")

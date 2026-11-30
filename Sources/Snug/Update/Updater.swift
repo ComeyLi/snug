@@ -68,7 +68,7 @@ enum UpdateProblem: Error, Equatable {
 
 @MainActor
 final class Updater {
-    /// 正在运行的版本，来自 Info.plist（scripts/snug 打包时从 VERSION 写入）。开发时直接跑的没有，不检查更新
+    /// 正在运行的版本，来自 Info.plist（snug 打包时从 VERSION 写入）。开发时直接跑的没有，不检查更新
     nonisolated static let current = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String)
         .flatMap(Version.init)
 

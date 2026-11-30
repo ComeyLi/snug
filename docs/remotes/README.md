@@ -38,23 +38,23 @@ Snug 通过适配器对接远控。可参考 [UU远程](uu.md)、[CrossDesk](cro
 3. **适配器**：
    - 纯逻辑只 import Foundation 和 SnugCore，内容是身份和信号映射。身份（`RemoteIdentity`）定义在这里，只此一份（UU 见 `UURemote.identity`），适配器和契约驱动都引用它
    - 信号映射把原始信号变成 `RemoteObservation`（UU 见 `UUSignals.observation`）
-   - 用 ScreenCaptureKit 抓屏的远控（UU远程、连连控），推流信号不用自己写：纯逻辑里声明抓屏方式 `CaptureSource`（哪个进程抓、声音另走一路还是和画面同一路），系统部分起一个 `CaptureLogWatcher`，每拍取在不在推、推哪块屏。先用 `scripts/dev/lab rec` 录一次连接、切屏、断开，确认日志里有开推、停流和屏的描述
+   - 用 ScreenCaptureKit 抓屏的远控（UU远程、连连控），推流信号不用自己写：纯逻辑里声明抓屏方式 `CaptureSource`（哪个进程抓、声音另走一路还是和画面同一路），系统部分起一个 `CaptureLogWatcher`，每拍取在不在推、推哪块屏。先用 `snug dev lab rec` 录一次连接、切屏、断开，确认日志里有开推、停流和屏的描述
    - 兼容自检：判定写在纯逻辑的 `RustDeskCheck`，条目、版本一项、报告用 `RemoteCheck`；系统部分收集事实，取证工具用 `RemoteCheckTools`（UU 见 `UUCheck`、`UUCheckRun`）。至少核对：版本、注入事件的进程还在不在包里、判在场靠的信号还在不在。走 ScreenCaptureKit 的，推流框架、推流日志、推流屏、连接检测几项用共用的 `CaptureCheck`，回看推流日志用 `RemoteCheckTools.captureLog`，自己只写特有的几项（连连控见 `AskLinkCheck`）
    - 系统部分实现 `RemoteAdapter`，类型叫 `RustDeskRemoteAdapter`，`static let identity` 指向纯逻辑里那份，另写 `package init() {}`
-   - 手势整理：远控发的不是手指的按下、拖动、抬起时（比如只发不按键的移动），在纯逻辑里写这家的 `TouchNormalizer`，身份里声明；先录一段真机事件（`scripts/dev/lab events --pid <进程号>` 或 `--marker <记号>` 只听不改地记下来，见 [实验台](../../scripts/dev/README.md)）做回放夹具
+   - 手势整理：远控发的不是手指的按下、拖动、抬起时（比如只发不按键的移动），在纯逻辑里写这家的 `TouchNormalizer`，身份里声明；先录一段真机事件（`snug dev lab events --pid <进程号>` 或 `--marker <记号>` 只听不改地记下来，见 [实验台](../../cli/lab/README.md)）做回放夹具
    - 注入事件的进程和自家界面是同一个可执行文件时（RustDesk 就是），先照上文「不在端口里的」一段改核心和系统层
    - 内部类型用 `package`，不用 `public`
 4. **登记**：`Sources/Snug/App/Remotes.swift` import `RemoteRustDeskSystem`，`all` 加一行 `Entry(adapter: RustDeskRemoteAdapter.self, dump: …, check: …)`，`dump`、`check` 是 `--dump-remote`、`--check-remote` 的实现（UU 见 `UUDump.run`、`UUCheckRun.run`）。登记顺序即两家同时报在场时的归属顺序
 5. **契约测试**：`Tests/RemoteContractTests/Drivers/RustDeskDriver.swift`，照 `UUDriver` 实现 `RemoteDriver`（协议在 `RemoteDriver.swift`），把空闲、读不到、连入、推流几种情形翻译成它的原始信号，经它自己的映射交出观测；`reaching` 交出它上次认屏（启动时、连上时）认到 listed、此刻在线的是 online 时的观测（随时认新屏的返回 nil）；`touchEvents` 交出手机上点、长按松手、长按拖、单指滑在这家注入成什么样的原始指针事件；远控的手机端做不到标准结果的（连连控单指滑不发），在 `outcome` 里照实声明并注明实测出处。放进 `RemoteDriver.swift` 里的 `drivers`
 6. **验收**：
-   - `scripts/snug check` 全绿
+   - `snug dev check` 全绿
    - `swift build && "$(swift build --show-bin-path)/Snug" --dump-remote rustdesk`（日志名，大小写都行），看读得到信号
-   - `scripts/snug install` 装上带适配器的版本。没有 Developer ID 证书时用 ad-hoc 签名，每次重新构建都要重新授权辅助功能（见[开发文档](../development.md#构建与发布)）
+   - `snug dev install` 装上带适配器的版本。没有 Developer ID 证书时用 ad-hoc 签名，每次重新构建都要重新授权辅助功能（见[开发文档](../development.md#命令行)）
    - 真机连一次，`~/Library/Logs/Snug.log` 里连入、会话、建屏、断开、撤屏几行对得上
 
 ## 提交
 
-- **合进本仓库**：提 PR，写明接的是哪家远控、哪个版本，附 `scripts/snug check` 的结果和一次真机连接的 Snug.log 片段（连入到撤屏）；照 [uu.md](uu.md) 写一份 `docs/remotes/<名字小写>.md`（身份、信号、兼容自检、共用实测值是否相同）。作者手上只有 UU远程、CrossDesk、连连控，别家的真机验证靠提交者
+- **合进本仓库**：提 PR，写明接的是哪家远控、哪个版本，附 `snug dev check` 的结果和一次真机连接的 Snug.log 片段（连入到撤屏）；照 [uu.md](uu.md) 写一份 `docs/remotes/<名字小写>.md`（身份、信号、兼容自检、共用实测值是否相同）。作者手上只有 UU远程、CrossDesk、连连控，别家的真机验证靠提交者
 - **自己维护**：fork 后照上面的步骤接；MIT 许可，保留 LICENSE 里的版权声明即可
 
 ## 几家并存
@@ -63,9 +63,9 @@ Snug 通过适配器对接远控。可参考 [UU远程](uu.md)、[CrossDesk](cro
 
 ## 防回潮
 
-`scripts/snug check` 在构建之前先查：
+`snug dev check` 在构建之前先查：
 
-- 核心（`SnugCore`）、系统层（`SnugSystem`）、核心测试的代码行不出现任何一家远控的名字：名字取 `Sources/Remotes` 下的目录名和各家身份里的界面名（`displayName`），按子串查，大小写都算。出处写在单独一行的注释里（`//`、`///`），跟在代码后面的注释也会被拦。撞上和远控无关的子串（`UUID`、Cursor 的 bundle `com.todesktop…`），加进 `scripts/snug` 里 `check_remote_boundaries` 的放行表 `allowed` 并写明是谁。bundle、进程名里不带这个名字的，门禁认不出，靠审查
+- 核心（`SnugCore`）、系统层（`SnugSystem`）、核心测试的代码行不出现任何一家远控的名字：名字取 `Sources/Remotes` 下的目录名和各家身份里的界面名（`displayName`），按子串查，大小写都算。出处写在单独一行的注释里（`//`、`///`），跟在代码后面的注释也会被拦。撞上和远控无关的子串（`UUID`、Cursor 的 bundle `com.todesktop…`），加进 `cli/lib/gate.zsh` 里 `check_remote_boundaries` 的放行表 `allowed` 并写明是谁。bundle、进程名里不带这个名字的，门禁认不出，靠审查
 - 只有 `Sources/Snug/App/Remotes.swift` 能 import 适配器（`@testable`、`@preconcurrency`、`internal import` 等写法同样算，只认行首的 import 语句）；核心测试只用假远控
 - 适配器的纯逻辑只 import Foundation 和 SnugCore，目标只依赖 SnugCore
 - 声明的测试目标与 `Tests/` 下的目录一一对应（`Package.swift` 交给 SwiftPM 解析，不限写法）

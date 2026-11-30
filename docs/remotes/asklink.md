@@ -1,6 +1,6 @@
 # 连连控 适配
 
-连连控（AskLink）的适配器，接入方式见 [接入新的远控](README.md)，核心怎么判定连接见 [工作原理](../how-it-works.md#连接判定)。实测基于 Mac 端连连控 4.4.0（Mac App Store 版）、安卓端 4.3.9.2，2026-11-30，安卓模拟器当控制端（[实验台](../../scripts/dev/README.md)），单指滑另用真手机核对过。
+连连控（AskLink）的适配器，接入方式见 [接入新的远控](README.md)，核心怎么判定连接见 [工作原理](../how-it-works.md#连接判定)。实测基于 Mac 端连连控 4.4.0（Mac App Store 版）、安卓端 4.3.9.2，2026-11-30，安卓模拟器当控制端（[实验台](../../cli/lab/README.md)），单指滑另用真手机核对过。
 
 | 位置 | 内容 |
 | :--- | :--- |
@@ -60,7 +60,7 @@
 
 ## 兼容自检
 
-连连控更新后，先用手机照常连一次（切到 Snug 的屏），再运行 `scripts/snug remote-check asklink`。
+连连控更新后，先用手机照常连一次（切到 Snug 的屏），再运行 `snug dev remote-check asklink`。
 
 - **核对项**：连连控版本（对照上次核对的版本）；主程序 `AskLink`；抓屏框架 ScreenCaptureKit 是否仍被链接；推流日志能否认出推流的开始、停止与所推的屏；Snug 连入时推流信号是否亮起
 - **判定**：位于 `RemoteAskLink` 的 `AskLinkCheck`，推流几项与 UU远程 共用（`SnugCore/Remote/CaptureCheck`），只核对此刻的 `AskLink` 进程

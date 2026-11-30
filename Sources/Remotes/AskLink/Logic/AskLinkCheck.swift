@@ -1,4 +1,4 @@
-// 连连控兼容自检（scripts/snug remote-check asklink → Snug --check-remote asklink）：连连控一更新，把 Snug 依赖它的几处逐项核对，出一份报告。
+// 连连控兼容自检（snug dev remote-check asklink → Snug --check-remote asklink）：连连控一更新，把 Snug 依赖它的几处逐项核对，出一份报告。
 // 这里只做判定，事实由系统部分（RemoteAskLinkSystem 的 AskLinkCheckRun）收集。推流框架、推流日志、推流屏、连接检测几项
 // 走 ScreenCaptureKit 的远控共用（CaptureCheck），这里拼上主程序一项。只看日志、不碰连连控，所以要先用手机照常连一次，再回看
 import Foundation

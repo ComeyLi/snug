@@ -1,4 +1,4 @@
-// 更新源：从哪取 update.json 和包。两处放的东西一样（scripts/snug ship 同时发），用户在「关于 Snug」里选
+// 更新源：从哪取 update.json 和包。两处放的东西一样（snug release ship 同时发），用户在「关于 Snug」里选
 import Foundation
 
 public enum UpdateSource: String, Codable, CaseIterable, Sendable {

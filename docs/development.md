@@ -1,20 +1,46 @@
 # 开发
 
-## 构建与发布
+## 命令行
 
-构建、测试、打包与发布统一由 `scripts/snug` 完成（`scripts/snug help` 查看全部命令）。
+开发、发版、运营都用仓库根目录的 `snug`：`snug <分组> <命令> [参数]`。`snug help` 列出分组，`snug <分组>` 列出分组里的命令。在仓库根目录直接用 `./snug`；运行一次 `./snug self link` 后，任何目录都能直接敲 `snug`（只在 `~/.local/bin` 放一个指向本仓库的软链，不安装依赖、不改 shell 配置，`snug self unlink` 即去掉）。
 
 | 命令 | 作用 |
 | :--- | :--- |
-| `scripts/snug check` | 先查远控适配层的边界（见「远控适配层」），再构建全部产物、运行全部测试（Swift Testing，以及 `scripts/` 中的 Python 单测），任一步骤失败即以非零状态退出 |
-| `scripts/snug app` | 生成 `build/Snug.app`（通用二进制）并签名 |
-| `scripts/snug install` | 生成 App、安装至「应用程序」并打开；正在运行的 Snug 会先正常退出，窗口先行归位 |
-| `scripts/snug dist` | 生成可分发的 `dist/<版本>/Snug-<版本>.dmg`：Developer ID 签名，App 与 dmg 分别公证并装订票据；再将公证后的 App 打成应用内更新用的 `Snug-<版本>.pack` |
-| `scripts/snug ship` | 发布：前置检查 → check → dist → 生成 `update.json` → 创建 GitHub Release 草稿并上传 → 公开 → 上传国内源 → 两处均从下载地址核对 |
-| `scripts/snug mirror <版本>` | 将 GitHub 上已公开的版本补传至国内源：安装包从 GitHub 下载，校验一致后上传；有应用内更新文件的版本一并补传 |
-| `scripts/snug media <文件…>` | 将 README 使用的图片与视频上传至国内源并输出地址；视频仅重新封装（不重新编码），并去除录制时间、地点等元数据 |
-| `scripts/snug remote-check <远控> [小时]` | 远控兼容自检（只读）：核对 Snug 依赖这家远控的几处，回看最近几小时（默认 4）的日志并输出报告；UU远程 写 `uu`，见下文「远控兼容自检」 |
-| `scripts/snug stats` | 统计安装包下载量（只读）：GitHub Release 与国内源分别计算后相加，扣除自测；口径见下文「国内源」中的「下载量」 |
+| `snug dev check` | 门禁：先查远控适配层的边界（见「远控适配层」）与命令行自身（语法、各分组的帮助、模块变量的写法），再构建全部产物、运行全部测试（Swift Testing，以及 `cli/tools/` 中的 Python 单测），任一步骤失败即以非零状态退出 |
+| `snug dev app` | 生成测试版 `.snug/build/Snug.app`（通用二进制）并签名 |
+| `snug dev install` | 生成 App、安装至「应用程序」并打开；正在运行的 Snug 会先正常退出，窗口先行归位 |
+| `snug dev remote-check <远控> [小时]` | 远控兼容自检（只读）：核对 Snug 依赖这家远控的几处，回看最近几小时（默认 4）的日志并输出报告；UU远程 写 `uu`，见下文「远控兼容自检」 |
+| `snug dev lab <命令>` | 实验台：安卓模拟器当控制端、录被控 Mac 的信号、调远控的 MCP，见 [实验台](../cli/lab/README.md) |
+| `snug release dist` | 生成可分发的 `.snug/dist/<版本>/Snug-<版本>.dmg`：Developer ID 签名，App 与 dmg 分别公证并装订票据；再将公证后的 App 打成应用内更新用的 `Snug-<版本>.pack` |
+| `snug release ship` | 发布：前置检查 → check → dist → 生成 `update.json` → 创建 GitHub Release 草稿并上传 → 公开 → 上传国内源 → 两处均从下载地址核对 |
+| `snug release mirror <版本>` | 将 GitHub 上已公开的版本补传至国内源：安装包从 GitHub 下载，校验一致后上传；有应用内更新文件的版本一并补传 |
+| `snug ops media <文件…>` | 将 README 使用的图片与视频上传至国内源并输出地址；视频仅重新封装（不重新编码），并去除录制时间、地点等元数据 |
+| `snug ops stats` | 统计安装包下载量（只读）：GitHub Release 与国内源分别计算后相加，扣除自测；口径见下文「国内源」中的「下载量」 |
+| `snug self link` / `unlink` | 装上 / 去掉 `snug` 命令 |
+
+**目录**：依赖单向，入口 → 分组 → 共用部件 → `common`，分组之间互不加载。
+
+| 位置 | 内容 |
+| :--- | :--- |
+| `snug` | 入口：只做分发 |
+| `cli/commands/` | 每个分组一个文件（`dev`、`release`、`ops`、`self`），各自定义 `group_main` |
+| `cli/lib/` | 分组共用的部件，用 `use` 按需加载：`common`（常量、输出、本机配置、版本号）、`sign`（签名）、`app`（打 App）、`gate`（门禁）、`cos`（国内源） |
+| `cli/tools/` | 独立的小程序：上传国内源的 `cos.py`、统计下载量的 `download_stats.py`（含单测）、门禁读 `Package.swift` 的 `package_targets.py` |
+| `cli/lab/` | 实验台及其小工具 |
+
+- 新增分组：在入口的 `GROUP_SUMMARY` 中登记，再写 `cli/commands/<分组>.zsh`；两边对不上时门禁报错
+- 模块在函数中加载，顶层变量一律用 `typeset -g`（`readonly` 在函数中定义的是局部变量，函数返回即失效），门禁会查
+- 命令参数中的相对路径按敲命令时所在的目录解析
+
+**生成的文件**都在仓库内的 `.snug/`（整体不纳入版本控制）；Swift 的编译缓存仍在 SwiftPM 固定的 `.build/`。
+
+| 位置 | 内容 |
+| :--- | :--- |
+| `.snug/build/Snug.app` | 测试版；出包时也在这里组装 |
+| `.snug/dist/<版本>/` | 可分发的安装包与它出自哪个提交，`ship` 中断后重跑时复用 |
+| `.snug/machine.env` | 本机配置（见下） |
+| `.snug/venv/` | 上传国内源用的 Python 环境，依赖锁定在 `cli/tools/cos-requirements.txt`，缺失时自动安装 |
+| `.snug/lab/`、`.snug/android-sdk/` | 实验台的录制、截图、小工具与安卓 SDK |
 
 **环境要求**：Xcode 与 Swift 6。
 
@@ -24,12 +50,12 @@
 
 1. 修改并提交仓库根目录的 `VERSION`（版本号只记录在这里）
 2. 打上带说明的同名标签并推送：`git tag -a v2.0.0 -m "…"`。Release 的说明与 App 内的更新日志都取自标签说明：第一行去掉「Snug <版本>：」后作为标题；正文中的「安装」一节只出现在 Release 上
-3. 执行 `scripts/snug ship`
+3. 执行 `snug release ship`
 
 - 已发布的版本不再更改：GitHub 上已公开、而本机的安装包与之不同时，发布会被拒绝，需提升版本号
-- `ship` 中断后可直接重新执行，`dist/<版本>/` 中出自同一提交的安装包会被复用；国内源上已有且内容一致的文件会跳过
+- `ship` 中断后可直接重新执行，`.snug/dist/<版本>/` 中出自同一提交的安装包会被复用；国内源上已有且内容一致的文件会跳过
 
-**本机配置**存放在不纳入版本控制的 `.machine.env`（模板为 `.machine.env.example`），只记录名称，不存放密钥：
+**本机配置**存放在不纳入版本控制的 `.snug/machine.env`（模板为 `cli/machine.env.example`），只记录名称，不存放密钥：
 
 | 键 | 含义 |
 | :--- | :--- |
@@ -53,10 +79,10 @@
 | `media/<名称>.<指纹>.<后缀>` | README 的图片与视频，内容变化时地址随之变化 | 一年 |
 
 - 每个对象记录 sha256：重复上传时内容一致即跳过，不一致即拒绝
-- 上传使用的 Python 环境位于仓库内的 `.venv`（不纳入版本控制），依赖版本锁定在 `scripts/cos-requirements.txt`，缺失时自动安装
+- 上传使用的 Python 环境位于 `.snug/venv`（不纳入版本控制），依赖版本锁定在 `cli/tools/cos-requirements.txt`，缺失时自动安装
 - GitHub 的 README 不播放外链视频：README 中的动态演示使用动图，完整视频以链接形式提供
 
-**下载量**（`scripts/snug stats`，计算位于 `scripts/download_stats.py`，单测随 `check` 运行）
+**下载量**（`snug ops stats`，计算位于 `cli/tools/download_stats.py`，单测随 `snug dev check` 运行）
 
 - GitHub Release：只计 `.dmg`。`update.json`（App 检查更新）、`.sha256` 与 `.pack` 的下载数单独列出，不计入；每个版本扣除一次 `ship` 从下载地址的核对
 - 国内源：读取 CDN 访问日志，按「传输字节 ÷ 安装包大小」折算为完整下载次数，同一 IP 同一天最多计一次；`latest/Snug.dmg` 按当时最新的版本折算
@@ -74,7 +100,7 @@ App 将本机已安装的 Snug 按同样方式切块，只按字节范围从最�
 
 ## 远控兼容自检
 
-远控更新后，先用手机照常连一次（切到 Snug 的屏），再运行 `scripts/snug remote-check <远控>`，数秒内输出报告。判定：❌ 问题 · ⚠️ 需留意 · ✅ 正常 · ℹ️ 待下次核对；有问题时以非零状态退出。各家核对什么、取证材料在哪，见各自的适配说明（[UU远程](remotes/uu.md#兼容自检)、[CrossDesk](remotes/crossdesk.md#验证)、[连连控](remotes/asklink.md#兼容自检)）。
+远控更新后，先用手机照常连一次（切到 Snug 的屏），再运行 `snug dev remote-check <远控>`，数秒内输出报告。判定：❌ 问题 · ⚠️ 需留意 · ✅ 正常 · ℹ️ 待下次核对；有问题时以非零状态退出。各家核对什么、取证材料在哪，见各自的适配说明（[UU远程](remotes/uu.md#兼容自检)、[CrossDesk](remotes/crossdesk.md#验证)、[连连控](remotes/asklink.md#兼容自检)）。
 
 ## 代码结构
 
@@ -89,7 +115,7 @@ App 将本机已安装的 Snug 按同样方式切块，只按字节范围从最�
 | `RemoteAskLink`、`RemoteAskLinkSystem` | 连连控的适配器：浮窗加推流两路判在场、按连上时列出的屏推算这次连接选不到哪几块（它每次连接时认屏）、兼容自检与诊断命令；手势直通 |
 | `Snug` | 应用层：登记远控 `Remotes`、AppController、应用内更新 `Updater`、Snug 屏上的 App 资源库（`Screens/`）、指示条与截图裁剪、设置（屏幕、触控、通用三页）、添加屏幕与屏幕详情、关于、电脑屏的 App 资源库（`Computer/`）、欢迎页、菜单栏 |
 
-发布工具 `SnugRelease` 只依赖 `SnugCore`，由 `scripts/snug` 调用。
+发布工具 `SnugRelease` 只依赖 `SnugCore`，由 `snug release` 调用。
 
 测试目标与代码目标对应。`SnugCoreTests` 测共用逻辑（含手势翻译的黄金母本），`RemoteUUTests`、`RemoteCrossDeskTests`、`RemoteAskLinkTests` 测各自的信号、手势整理（CrossDesk 用真机录制回放）和自检。`RemoteContractTests` 用同一组断言核对每家适配器。
 
@@ -105,7 +131,7 @@ Snug            → SnugCore, SnugSystem, 每家的系统目标（RemoteUUSystem
 RemoteContractTests → SnugCore, 每家的纯逻辑目标（RemoteUU、RemoteCrossDesk、RemoteAskLink）
 ```
 
-`Snug/App/Remotes.swift` 是唯一登记处：`AppController` 的适配器列表、资源库的排除名单、手势接管的进程、诊断命令都从这里取。`scripts/snug check` 先查边界：核心、系统层、核心测试的代码行不出现任何一家远控的名字，只有登记处 import 适配器，适配器的纯逻辑只依赖 SnugCore，测试目标与 `Tests/` 目录一一对应，`Sources/Remotes` 下每家都有三个目标、登记和契约驱动（条目见 [接入新的远控](remotes/README.md#防回潮)）。接一家新的远控见 [接入新的远控](remotes/README.md)。
+`Snug/App/Remotes.swift` 是唯一登记处：`AppController` 的适配器列表、资源库的排除名单、手势接管的进程、诊断命令都从这里取。`snug dev check` 先查边界：核心、系统层、核心测试的代码行不出现任何一家远控的名字，只有登记处 import 适配器，适配器的纯逻辑只依赖 SnugCore，测试目标与 `Tests/` 目录一一对应，`Sources/Remotes` 下每家都有三个目标、登记和契约驱动（条目见 [接入新的远控](remotes/README.md#防回潮)）。接一家新的远控见 [接入新的远控](remotes/README.md)。
 
 `SnugCore` 的目录依赖单向：`Model`（屏的身份 `ScreenID`、设备的类别和数值等纯值类型）← `Config`、`Persistence` ← `Screens`。配置怎么翻成屏的身份和比例只在 `ScreenPlan` 写一处。
 
@@ -137,7 +163,7 @@ SNUG_WRITE_TOKENS=1 swift test --filter DesignTokensTests
 | `--render-<界面> <目录>` | 将界面渲染为 PNG：`settings` / `welcome` / `about` / `legacy` / `menu` / `screens` / `library` / `update`（不启动监控，不改动屏幕）。`screens` 是 Snug 屏上的面板，覆盖手机竖横、平板竖横；`library` 是电脑屏的 App 资源库浮层和小竖条 |
 | `--preview-screens` | 正常启动，但不等待连接即创建屏幕列表中开着的屏，无需控制端即可查看屏上的列表（**会真实创建屏幕**；设了主屏的同样会设） |
 | `--dump-remote <远控>` | 打印从这家远控读取到的原始信号与当前屏幕；UU远程（`uu`）是界面里的文字、表格与行、认出的控制端 |
-| `--check-remote <远控> [小时]` | 远控兼容自检（`scripts/snug remote-check` 调用）：输出报告，有问题时以非零状态退出；回看默认 4 小时，最多 72 |
+| `--check-remote <远控> [小时]` | 远控兼容自检（`snug dev remote-check` 调用）：输出报告，有问题时以非零状态退出；回看默认 4 小时，最多 72 |
 | `--probe-screens <规格…>` | 实测用（多屏的 V1～V12，结论见记忆 project-multi-screen）：每份规格建一块实验屏，打印各档模式与 2 倍是否可用，按 Ctrl-C 撤屏并还原排布。规格是逗号分隔的 `键=值`：`modes=宽x高+…`（必填）、`name`、`serial`（默认用 999000001 起的实验身份）、`cap=像素宽x像素高`、`pattern=on\|off`（校准图）、`main=on`（设为主屏，最多一块）。**会真实创建屏幕**，测试时随测随撤，免得指针跑到看不见的屏上 |
 | `--set-mode <屏幕编号> <宽> <高>` | 辅助进程模式：将一块 Snug 的屏切换至该档的 2 倍模式后立即退出（供主程序内部调用；高由主程序按型号的比例算好传入） |
 | `--restore-mode <屏幕编号> <模式编号> <宽> <高> <像素宽> <像素高> <刷新率> session\|permanent` | 辅助进程模式：将一块屏幕设回该模式后立即退出，只对当前登录生效或连同永久配置（供主程序内部调用：创建、移除 Snug 的屏时被系统改变模式的屏幕） |

@@ -35,7 +35,7 @@ UU远程 的适配器，接入方式见 [接入新的远控](README.md)，核心
 
 ## 兼容自检
 
-UU远程 更新后，先用手机照常连一次（切到 Snug 的屏），再运行 `scripts/snug remote-check uu`。
+UU远程 更新后，先用手机照常连一次（切到 Snug 的屏），再运行 `snug dev remote-check uu`。
 
 - **核对项**：UU远程 版本（对照上次核对的版本）；后台进程 `UURemoteServer`；抓屏框架 ScreenCaptureKit 是否仍被链接；推流日志能否认出推流的开始、停止、所推的屏与 UU 的声音流；Snug 连入时推流信号是否亮起；能否认出控制端
 - **判定**：位于 `RemoteUU` 的 `UUCheck`，推流框架、推流日志、推流屏、连接检测几项与连连控共用（`SnugCore/Remote/CaptureCheck`），推流日志按正式运行的解析与推流表回放，Snug 日志的摘要位于 `SnugCore/Remote/SnugLogDigest`，只摘归 UU 的远程（别家的远程、控制端不算）。只核对此刻的 `UURemoteServer` 进程：UU远程 更新即换进程，更新前的远程不计入。远程过、Snug 日志里却认不出一次 UU 连入，或连入的信号快照读不出，报「需留意」（多半是日志写法改了）
