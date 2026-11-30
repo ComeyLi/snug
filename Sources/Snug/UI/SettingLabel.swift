@@ -1,27 +1,25 @@
-// 设置页、「关于 Snug」、欢迎页共用的行标题：系统设置那样的彩色方块图标（SF Symbols）+ 标题 + 一行短说明；
+// 设置页、「关于 Snug」、欢迎页共用的行标题：系统设置那样的彩色方块图标（SF Symbols）+ 标题 + 一行短说明（末尾可带「为什么？」）；
 // 页面顶部的大图标块（设置页的远程状态、屏幕详情）；以及权限那几行的标题、状态和「授权…」按钮
 import PermissionFlow
 import SwiftUI
 
-struct SettingLabel: View {
+struct SettingLabel<Help: View>: View {
     let title: String
     var detail: String?
     /// 说明是要用户注意的问题：橙色、带警示图标，和正常状态区分开
     var warning = false
     let symbol: String
     let tint: Color
+    /// 说明末尾的链接（HelpLink）；没有的是 EmptyView
+    let help: Help
 
-    init(_ title: String, detail: String? = nil, warning: Bool = false, symbol: String, tint: Color) {
+    /// 说明末尾带「为什么？」的
+    init(_ title: String, detail: String, tile: TileToken, @ViewBuilder help: () -> Help) {
         self.title = title
         self.detail = detail
-        self.warning = warning
-        self.symbol = symbol
-        self.tint = tint
-    }
-
-    /// 图标块取设计令牌（mac.iconTile）
-    init(_ title: String, detail: String? = nil, warning: Bool = false, tile: TileToken) {
-        self.init(title, detail: detail, warning: warning, symbol: tile.symbol, tint: tile.color)
+        symbol = tile.symbol
+        tint = tile.color
+        self.help = help()
     }
 
     var body: some View {
@@ -36,14 +34,32 @@ struct SettingLabel: View {
                 if let detail, warning {
                     Label(detail, systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(MacTokens.Color.warning)
                 } else if let detail {
-                    Text(detail).font(.callout).foregroundStyle(.secondary)
+                    HStack(alignment: .firstTextBaseline, spacing: MacTokens.Space.xs) {
+                        Text(detail).foregroundStyle(.secondary)
+                        help
+                    }
+                    .font(.callout)
                 }
             }
         }
     }
 }
 
-extension SettingLabel {
+extension SettingLabel where Help == EmptyView {
+    init(_ title: String, detail: String? = nil, warning: Bool = false, symbol: String, tint: Color) {
+        self.title = title
+        self.detail = detail
+        self.warning = warning
+        self.symbol = symbol
+        self.tint = tint
+        help = EmptyView()
+    }
+
+    /// 图标块取设计令牌（mac.iconTile）
+    init(_ title: String, detail: String? = nil, warning: Bool = false, tile: TileToken) {
+        self.init(title, detail: detail, warning: warning, symbol: tile.symbol, tint: tile.color)
+    }
+
     /// 辅助功能权限那一行（欢迎页、设置页）
     static var accessibility: SettingLabel {
         SettingLabel(PermissionName.accessibility, detail: "用于移动窗口与转换手势", tile: MacTokens.IconTile.accessibility)

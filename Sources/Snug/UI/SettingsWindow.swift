@@ -17,7 +17,6 @@ struct ScreensPage: View {
     let navigation: any Navigation
     /// 打开着的表单：添加屏幕、某块屏的详情（渲染样例用初值）
     @State var sheet: ScreenSheet?
-    @State private var explaining = false
     /// 选了要设为主屏、等确认的那块（渲染样例用初值）
     @State var confirmingMain: ScreenID?
     /// 要打开「提前准备虚拟屏」、等确认
@@ -45,9 +44,7 @@ struct ScreensPage: View {
                 HStack(alignment: .firstTextBaseline, spacing: MacTokens.Space.s) {
                     HStack(spacing: MacTokens.Space.xs) {
                         Text("同一时间只用到一块屏，用不到的可以关掉。").foregroundStyle(.secondary)
-                        Button("为什么？") { explaining = true }
-                            .buttonStyle(.link)
-                            .popover(isPresented: $explaining, arrowEdge: .bottom) { WhyManyScreens() }
+                        HelpLink { HelpPopover.manyScreens }
                     }
                     .font(.callout)
                     Spacer(minLength: MacTokens.Space.m)
@@ -63,7 +60,9 @@ struct ScreensPage: View {
                     Toggle(isOn: Binding(get: { state.config.keepScreensReady }, set: { on in
                         if on { confirmingReady = true } else { intents.setKeepScreensReady(false) }
                     })) {
-                        SettingLabel("提前准备虚拟屏", detail: ReadyNotice.detail(launchOnly: state.launchOnlyRemotes), tile: MacTokens.IconTile.mainScreen)
+                        SettingLabel("提前准备虚拟屏", detail: ReadyNotice.detail(state.remotes), tile: MacTokens.IconTile.mainScreen) {
+                            HelpLink { ReadyNotice.why(state.remotes) }
+                        }
                     }
                     .toggleStyle(.switch)
                 }
@@ -109,22 +108,37 @@ struct ScreensPage: View {
     }
 }
 
-/// 提前准备虚拟屏：为谁、代价是什么
+/// 提前准备虚拟屏：给谁用、为什么、代价是什么。名字取登记处、按认屏方式分，接了新远控不用改这里
 enum ReadyNotice {
-    /// 开关下面那一行：每次连接时认屏的下次连接即可选择，不用另说
-    static func detail(launchOnly: [String]) -> String {
-        launchOnly.isEmpty ? "Snug 启动时即建立屏幕" : "Snug 启动时即建立屏幕；开启后需重启 \(launchOnly.joined(separator: "、"))"
+    /// 开关下面那一行：哪几家要开、哪几家不用（列登记的全部，不管装没装）
+    static func detail(_ remotes: [RemoteIdentity]) -> String {
+        let need = names(remotes) { $0 != .anytime }, skip = names(remotes) { $0 == .anytime }
+        return [need.isEmpty ? nil : "\(need) 需开启", skip.isEmpty ? nil : "\(skip) 无需"].compactMap { $0 }.joined(separator: "；")
     }
 
-    /// 打开前确认。两类都没装（开关是因为已经开着才显示的）时按只在启动时认屏说
+    /// 「为什么？」：每种认屏方式一行，要开的在前，最后一句是代价
+    static func why(_ remotes: [RemoteIdentity]) -> HelpPopover {
+        let reasons = [ScreenDiscovery.atLaunch, .perConnection, .anytime].compactMap { discovery -> HelpReason? in
+            let title = names(remotes) { $0 == discovery }
+            guard !title.isEmpty else { return nil }
+            return switch discovery {
+            case .atLaunch: HelpReason(symbol: "power", title: title, detail: "启动时才识别新屏幕，重启后生效")
+            case .perConnection: HelpReason(symbol: "link", title: title, detail: "连接时才识别新屏幕，下次连接生效")
+            case .anytime: HelpReason(symbol: "checkmark.circle", title: title, detail: "随时识别新屏幕，无需开启")
+            }
+        }
+        return HelpPopover(title: "谁需要提前准备", reasons: reasons, footnote: "开启后屏幕常驻，无人远程时也在线")
+    }
+
+    /// 打开前确认：代价，和装了的几家开了之后各要做什么
     static func confirm(launchOnly: [String], perConnection: [String]) -> String {
-        let launchNames = launchOnly.isEmpty && perConnection.isEmpty ? "远控" : launchOnly.joined(separator: "、")
-        let connectNames = perConnection.joined(separator: "、")
-        let reasons = [launchNames.isEmpty ? nil : "\(launchNames) 仅在启动时识别显示器",
-                       connectNames.isEmpty ? nil : "\(connectNames) 仅在连接时识别显示器"].compactMap { $0 }
-        let ready = [launchNames.isEmpty ? nil : "重启 \(launchNames) 后即可选择",
-                     connectNames.isEmpty ? nil : "\(connectNames) 下次连接即可选择"].compactMap { $0 }
-        return "\(reasons.joined(separator: "，"))，连接后新建的屏幕无法选择。开启后，已开启的屏幕常驻，无人远程时亦在线，本机不可见；\(ready.joined(separator: "；"))。"
+        let next = [launchOnly.isEmpty ? nil : "重启 \(launchOnly.joined(separator: "、")) 后生效",
+                    perConnection.isEmpty ? nil : "\(perConnection.joined(separator: "、")) 下次连接生效"].compactMap { $0 }
+        return "已开启的屏幕常驻，无人远程时也在线。" + (next.isEmpty ? "" : next.joined(separator: "；") + "。")
+    }
+
+    private static func names(_ remotes: [RemoteIdentity], _ match: (ScreenDiscovery) -> Bool) -> String {
+        remotes.filter { match($0.screenDiscovery) }.map(\.displayName).joined(separator: "、")
     }
 }
 
@@ -193,27 +207,12 @@ private struct WatchingBadge: LabelStyle {
     }
 }
 
-/// 「为什么？」的气泡：多开的屏留给什么
-private struct WhyManyScreens: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: MacTokens.Space.m) {
-            Text("可以开几块屏").font(.headline)
-            reason("rectangle.portrait.rotate", "横竖切换", "同一台设备横竖各一块，在远控里切屏")
-            reason("arrow.left.arrow.right", "换设备", "用另一台设备时，直接选为它准备的屏")
-        }
-        .padding(MacTokens.Space.l)
-        .frame(width: MacTokens.Size.helpPopoverWidth, alignment: .leading)
-    }
-
-    private func reason(_ symbol: String, _ title: String, _ detail: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: MacTokens.Space.s) {
-            Image(systemName: symbol).foregroundStyle(MacTokens.Color.accent).frame(width: 20)
-            VStack(alignment: .leading, spacing: MacTokens.Space.xxs) {
-                Text(title).fontWeight(.medium)
-                Text(detail).font(.callout).foregroundStyle(.secondary)
-            }
-        }
-    }
+extension HelpPopover {
+    /// 屏幕列表下面那一行的「为什么？」：多开的屏留给什么
+    static let manyScreens = HelpPopover(title: "可以开几块屏", reasons: [
+        HelpReason(symbol: "rectangle.portrait.rotate", title: "横竖切换", detail: "同一台设备横竖各一块，在远控里切屏"),
+        HelpReason(symbol: "arrow.left.arrow.right", title: "换设备", detail: "用另一台设备时，直接选为它准备的屏"),
+    ])
 }
 
 /// 顶部：此刻的状态；缺权限时主按钮「授权…」就在这里
