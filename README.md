@@ -278,7 +278,7 @@ Snug 呈现的是 Mac 上的原生窗口，适用于任意 App，不绑定特定
 
 ```bash
 git clone https://github.com/zephyr4123/snug.git
-cd snug && scripts/snug install
+cd snug && ./snug dev install
 ```
 
 <details>
@@ -333,13 +333,26 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 
 ## 🔧 开发
 
+开发、发布与运营统一由命令行 `snug` 完成：命令按分组组织，各分组自带说明；生成的文件统一存放于 `.snug/`，不纳入版本控制。
+
+```
+snug
+├── dev       门禁、测试版、安装、远控兼容自检、实验台
+├── release   打包、公证，发布至 GitHub 与国内源
+├── ops       README 图片与视频、下载量
+└── self      装上、去掉 snug 命令
+```
+
 ```bash
-scripts/snug check     # 构建并运行全部测试
-scripts/snug install   # 构建、安装并打开
+./snug self link           # 装上 snug 命令，此后任意目录均可直接使用（不安装依赖，不改动 shell 配置）
+snug dev check             # 门禁：适配层边界、命令行自检，再构建并运行全部测试
+snug dev install           # 构建、安装并打开
+snug dev remote-check uu   # 远控更新后的兼容自检
+snug release ship          # 发布：门禁 → 公证 → GitHub Release 与国内源 → 两处核对
 ```
 
 - 代码分三层：`SnugCore`（纯逻辑）→ `SnugSystem`（系统接口）→ `Snug`（界面）。UU远程、CrossDesk 和连连控的适配器位于 `Sources/Remotes`。
-- 打包、发布、启动参数与数据位置：[开发文档](docs/development.md)
+- 全部命令、发布流程、启动参数与数据位置：[开发文档](docs/development.md)
 - 连接判定、窗口移动与手势翻译：[工作原理](docs/how-it-works.md)
 
 **接入其他远控**：架构已调整就绪，核心不依赖任何一家远控，接一家新的只加它自己的适配器。欢迎提 PR 接入，或 fork 后自行接入：[接入新的远控](docs/remotes/README.md)

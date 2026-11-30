@@ -278,7 +278,7 @@ Snug then stays in the menu bar with no further setup; reopening Snug shows Sett
 
 ```bash
 git clone https://github.com/zephyr4123/snug.git
-cd snug && scripts/snug install
+cd snug && ./snug dev install
 ```
 
 <details>
@@ -333,13 +333,26 @@ Technical background for each limitation: [How It Works](docs/how-it-works.md#�
 
 ## 🔧 Development
 
+One command-line tool, `snug`, handles development, releases, and operations. Commands are organized into groups, each with its own help, and everything it generates is kept in `.snug/`, outside version control.
+
+```
+snug
+├── dev       gate, test builds, install, remote-app compatibility check, lab
+├── release   package, notarize, publish to GitHub and the China mirror
+├── ops       README images and videos, download stats
+└── self      add or remove the snug command
+```
+
 ```bash
-scripts/snug check     # build and run all tests
-scripts/snug install   # build, install, and launch
+./snug self link           # add the snug command, usable from any directory (installs nothing, leaves shell config untouched)
+snug dev check             # gate: adapter boundaries and a CLI self-check, then build and run all tests
+snug dev install           # build, install, and launch
+snug dev remote-check uu   # compatibility check after a remote app updates
+snug release ship          # release: gate → notarize → GitHub Release and China mirror → verify both
 ```
 
 - Three layers: `SnugCore` (pure logic) → `SnugSystem` (system interfaces) → `Snug` (UI); the adapters for UU Remote, CrossDesk, and AskLink live in `Sources/Remotes`
-- Packaging, releases, launch arguments, and data locations: [Development guide](docs/development.md) (in Chinese)
+- All commands, the release process, launch arguments, and data locations: [Development guide](docs/development.md) (in Chinese)
 - Connection detection, window placement, and gesture translation: [How It Works](docs/how-it-works.md) (in Chinese)
 
 **Supporting other remote-control apps**: the architecture is ready. The core depends on no particular remote app; adding one means adding only its own adapter. Pull requests that add another remote app are welcome, or fork and add your own: [Adding a remote app](docs/remotes/README.md)
