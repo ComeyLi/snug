@@ -15,6 +15,7 @@
 | `snug release ship` | 发布：前置检查 → check → dist → 生成 `update.json` → 创建 GitHub Release 草稿并上传 → 公开 → 上传国内源 → 两处均从下载地址核对 |
 | `snug release mirror <版本>` | 将 GitHub 上已公开的版本补传至国内源：安装包从 GitHub 下载，校验一致后上传；有应用内更新文件的版本一并补传 |
 | `snug ops media <文件…>` | 将 README 使用的图片与视频上传至国内源并输出地址；视频仅重新封装（不重新编码），并去除录制时间、地点等元数据 |
+| `snug ops camo` | README 的图在 GitHub 上显示为空白时：经 GitHub 图片代理（camo）逐张核对内容指纹，坏的清掉 camo 的缓存重取；成因与判法见 `cli/tools/camo.py` 开头 |
 | `snug ops stats` | 统计安装包下载量（只读）：GitHub Release 与国内源分别计算后相加，扣除自测；口径见下文「国内源」中的「下载量」 |
 | `snug self link` / `unlink` | 装上 / 去掉 `snug` 命令 |
 
