@@ -72,9 +72,9 @@ cmd_emu() {
     long) adb shell input swipe $(px $1) $(px $2) $(px $1) $(px $2) ${3:-1200} ;;
     key) adb shell input keyevent $1 ;;
     touch)
-      # 多点触控：touch <手指数> x1 y1 x2 y2 <帧数> [按住秒数]，各指横向错开 60
+      # 多点触控：touch <手指数> x1 y1 x2 y2 <秒> [按住秒数]，各指横向错开 60，约 60 帧每秒
       python3 -I $TOOLS/touch.py "$@" > $LAB/touch.sh
-      adb push $LAB/touch.sh /data/local/tmp/lab-touch.sh >/dev/null
+      adb push $LAB/touch.sh /data/local/tmp/lab-touch.sh >/dev/null 2>&1
       adb shell sh /data/local/tmp/lab-touch.sh ;;
     install) adb install -r -g ${1:?用法：emu install <apk>} ;;
     open) adb shell am start -W -n ${1:?用法：emu open <包名/活动>} >/dev/null ;;
@@ -89,7 +89,9 @@ cmd_rec() {
   case $sub in
     start)
       local exe=${3:?要给进程的可执行文件名，比如 AskLink}
-      local pid=$(pgrep -x $exe | head -1); [[ -n $pid ]] || die "$exe 没在运行"
+      # 只认不带参数启动的那个：同名的还有带参数的辅助进程（比如连连控的 MCP 桥 AskLink --mcp）
+      local pid=$(ps -axo pid=,args= | awk -v exe="/$exe" '{ if (NF == 2 && substr($2, length($2) - length(exe) + 1) == exe) { print $1; exit } }')
+      [[ -n $pid ]] || die "$exe 没在运行"
       rm -rf $dir && mkdir -p $dir && print $pid > $dir/pid && touch $dir/run
       local key terms=()
       for key in "SCDisplay initWithDict:" "CaptureWithCompletionHandler:]" "addStreamOutput:type:" "SCStream dealloc]" "SCContentFilter initWith" "SCStream initWithFilter"; do
@@ -107,7 +109,7 @@ cmd_rec() {
       pkill -f "predicate processID == $(<$dir/pid) AND" || true
       pkill -f "$LAB/bin/events --pid $(<$dir/pid)" || true
       wc -l $dir/* ;;
-    mark) print "$(date +%H:%M:%S) ${*:3}" >> $dir/marks.txt ;;
+    mark) zmodload zsh/datetime; print "$(strftime %H:%M:%S $EPOCHSECONDS).${${EPOCHREALTIME#*.}[1,3]} ${*:3}" >> $dir/marks.txt ;;
     *) die "rec start|stop|mark <名> …" ;;
   esac
 }

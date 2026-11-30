@@ -23,7 +23,7 @@ scripts/dev/lab emu install <apk>
 | `emu boot` / `emu stop` | 开机（默认无窗口，并切到 adb root）/ 关机。模拟器约占 3.5 个核，不用时关掉 |
 | `emu shot <名>` | 截图，打印缩略图路径 |
 | `emu tap x y`、`emu long x y [毫秒]`、`emu swipe x1 y1 x2 y2 [毫秒]` | 单指点按、长按、滑动（`input`，不能多指，也不能按住再移动） |
-| `emu touch <手指数> x1 y1 x2 y2 <帧数> [按住秒数]` | 多点触控、按住后再移动（sendevent 直接写触摸屏设备） |
+| `emu touch <手指数> x1 y1 x2 y2 <秒> [按住秒数]` | 多点触控、按住后再移动：直接往触摸屏设备写事件，每帧一次写入，实际约 20 毫秒一帧（秒数按 60 帧每秒算帧数，实际时长约 2.5 倍）。打出按下、开始移动、抬起的时刻（和 Mac 同一个钟），对 `events.txt` 用 |
 | `emu open <包名/活动>`、`emu key <KEYCODE>` | 打开 App、按键 |
 
 ## 录 Mac 这边
@@ -37,8 +37,10 @@ scripts/dev/lab rec stop <名>
 `.build/lab/rec/<名>/` 里：
 - `capture.ndjson`：这个进程里 ScreenCaptureKit 的几类日志（列屏、开流、登记输出、开推、停、释放），和 UU、连连控的推流判定读的是同一种
 - `poll.txt`：每 0.5 秒一次的电源断言、它此刻显示着的窗口、在线的显示器
-- `events.txt`：它注入的鼠标事件
-- `marks.txt`：记号
+- `events.txt`：它注入的鼠标事件，时刻到毫秒
+- `marks.txt`：记号，时刻到毫秒
+
+同名进程只认不带参数启动的那个（连连控的 MCP 桥 `AskLink --mcp` 也叫 AskLink）。
 
 单独用：`lab events --pid <进程号> [秒]` 或 `--marker <8 个字符>`（CrossDesk 是 `CROSSDES`）；`lab screens`、`lab screens windows <pid>`。
 
@@ -48,5 +50,6 @@ scripts/dev/lab rec stop <名>
 
 ## 实测时的注意
 
-- 往远程画面上点按、滑动会变成 Mac 上真实的鼠标事件，和人手上的触控板抢同一个光标；测手势前确认主人不在用电脑
+- 往远程画面上点按、滑动会变成 Mac 上真实的鼠标事件，和人手上的触控板抢同一个光标；测手势前确认主人不在用电脑。手势放在 `--probe-screens` 建的实验屏上做（铺满屏的图案窗口，点不到别的东西），手指别滑出画面范围
+- 每次换实验条件都要重新连接再看控制端的屏幕列表：有的远控列表只在连上时取一次，切屏、关开面板都不刷新
 - 开发版 Snug 建屏、挪窗口都是真的：用 `--probe-screens` 建的实验屏按 Ctrl-C（`pkill -INT`）撤
