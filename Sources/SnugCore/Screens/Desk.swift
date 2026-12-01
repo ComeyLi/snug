@@ -97,9 +97,12 @@ public final class Desk {
     static let replaceWait: TimeInterval = 10
     /// 放着的窗口没显示，隔这么久再看一次才算不在屏上：比进出全屏时窗口服务器报它没显示的那段长（实测最长 0.6 秒）
     static let unshownConfirm: TimeInterval = 1
-    /// 窗口服务器报出了没见过的窗口、辅助功能却没把它当标准窗口给出：连着这么多拍（每拍 0.5 秒）都这样才算面板、浮窗，
-    /// 记成见过的不再问。刚开出来的窗口 App 正忙（看图窗口在载图）时辅助功能会一时给不出
+    /// 窗口服务器报出了没见过的窗口、辅助功能应答了却没把它当标准窗口给出：连着这么多拍（每拍 0.5 秒）都这样才算面板、浮窗，
+    /// 记成见过的不再问。刚开出来的窗口可能一时还不是标准窗口
     static let unresolvedTries = 4
+    /// App 卡住、辅助功能什么都不给时，隔多久再问：1、2、4、8 秒翻倍，最多隔这么久（每次要等 1 秒的超时，不能每拍都等；
+    /// 卡住不算问不出来，缓过来照样跟上：微信载大图、视频时会卡几秒）
+    static let maxReadBackoff: TimeInterval = 8
 
     let id: ScreenID
     var behavior: ScreenBehavior {
@@ -247,6 +250,9 @@ public final class Desk {
     /// 「要存储吗」放上来的，足迹由调用方管；别的放法（用户自己选了窗口、别的事弹出的对话框）足迹清空
     func place(_ window: WindowInfo, zoom: Bool = true, from handover: Handover? = nil, keepTrail: Bool = false) async {
         guard behavior.touch else { return await bring(window, from: handover) }
+        // 没放成、屏上原来那个也已经放回去了：用户选了别的，跟上来的窗口已经不在屏上，回去的路不要了
+        // （不然在手机上关的那个窗口这时才关上，会跳回足迹，盖掉用户的选择）。放成了的在下面清
+        defer { if !keepTrail, placement == nil { forgetTrail() } }
         let started = timeline.now
         guard let display = readyDisplay(for: "放 \(window.label)") else {
             state.notice = .screenNotReady
@@ -790,8 +796,8 @@ public final class Desk {
     /// 屏上窗口的 App 新开出来的窗口：没见过的标准窗口，claimed 里的除外（别的屏上放着的、电脑屏挪过来的）。
     /// 见过的一直算见过：换到别的桌面空间、最小化后又回来的不算新开的；只有真关了、被 App 收起来了才忘掉，
     /// 再出现（看下一张图时重用的看图窗口）算新开的。每拍先问窗口服务器（App 卡住也不慢），有没见过的才问辅助功能
-    /// 是不是标准窗口。辅助功能没给出它（刚开出来 App 正忙，或是面板），或者读数里连屏上那个窗口都没有（App 卡住了，
-    /// 一次要等 1 秒的超时），都算这一拍没问出来：连着 unresolvedTries 拍问不出来就记成见过的，不再每拍等。
+    /// 是不是标准窗口。读数里连屏上那个窗口都没有是 App 卡住了（一次要等 1 秒的超时）：隔得越来越久再问，缓过来照样跟上；
+    /// 应答了却没给出它的（刚开出来还不是标准窗口，或是面板）下一拍再问，连着 unresolvedTries 拍都不给就记成见过的。
     /// 露着资源库、在问用户时只记不跟：用户在干别的
     func newWindowToFollow(claimed: Set<WindowKey>) async -> WindowInfo? {
         guard watchesNewWindows, screens.display(id) != nil, var p = placement else { return nil }
@@ -806,17 +812,30 @@ public final class Desk {
             placement = p
             return nil
         }
+        guard timeline.now >= p.readRetryAt else {
+            placement = p
+            return nil
+        }
         let shown = await windows.shownWindows(of: pid)
         guard placement?.window.key == p.window.key else { return nil }
-        let answered = shown.contains { $0.key == p.window.key }
-        let missed = answered ? unseen.subtracting(shown.map(\.key)) : unseen
+        // 读数里连屏上那个窗口都没有：App 卡住了。隔得越来越久再问，不算问不出来，缓过来照样跟上
+        guard shown.contains(where: { $0.key == p.window.key }) else {
+            p.readBackoff = min(max(p.readBackoff * 2, 1), Self.maxReadBackoff)
+            p.readRetryAt = timeline.now + p.readBackoff
+            placement = p
+            Log.info("\(p.window.app) 有没见过的窗口，但辅助功能没应答（App 卡住了？），\(Int(p.readBackoff)) 秒后再问")
+            return nil
+        }
+        p.readBackoff = 0
+        // 应答了却没给出的（刚开出来还不是标准窗口，或是面板）下一拍再问，连着几拍都不给的记成见过的
+        let missed = unseen.subtracting(shown.map(\.key))
         p.unresolved = missed.reduce(into: [:]) { tries, key in tries[key] = (p.unresolved[key] ?? 0) + 1 }
         let givenUp = Set(p.unresolved.filter { $0.value >= Self.unresolvedTries }.keys)
         p.seen.formUnion(onScreen.subtracting(missed).union(givenUp))
         placement = p
-        if !givenUp.isEmpty { Log.info("\(p.window.app) 有 \(givenUp.count) 个窗口连着 \(Self.unresolvedTries) 拍辅助功能都没给出（面板，或 App 卡住），不再问") }
+        if !givenUp.isEmpty { Log.info("\(p.window.app) 有 \(givenUp.count) 个窗口连着 \(Self.unresolvedTries) 拍辅助功能都没当成标准窗口给出（面板、浮窗），不再问") }
         // 问辅助功能时用户可能点了别的（还原、调字号）：让给它
-        guard answered, state.work == nil, !state.listVisible else { return nil }
+        guard state.work == nil, !state.listVisible else { return nil }
         return shown.first { unseen.contains($0.key) }
     }
 
@@ -988,6 +1007,9 @@ private struct Placement {
     var lastShown: Set<WindowKey> = []
     /// 窗口服务器报了、辅助功能还没给出的窗口，各问过几拍（见 Desk.unresolvedTries）
     var unresolved: [WindowKey: Int] = [:]
+    /// App 卡住、辅助功能没应答时，隔多久再问、下次什么时候问（见 Desk.maxReadBackoff）
+    var readBackoff: TimeInterval = 0
+    var readRetryAt: TimeInterval = 0
     /// 在问用户的窗口（挂着「要存储吗」）：不调字号，也不拦它的关闭按钮
     var asking = false
 }

@@ -338,16 +338,39 @@ struct DeskFollowTests {
         #expect(panel.desk.state.placed?.window == wechat)
     }
 
-    @Test("微信卡住（辅助功能什么都不给）时有没见过的窗口：问几拍就不再问，不每拍都等辅助功能的超时")
+    @Test("微信卡住（载大图、视频时辅助功能什么都不给）：隔得越来越久再问，不每拍等超时；缓过来后照样跟上，不放弃")
     func hungAppBacksOff() async throws {
         let rig = try Rig()
         await rig.wechatPlaced()
         rig.windows.add(viewer.key, frame: viewerHome, info: viewer)
         rig.windows.setStandard(wechat.key, false)   // 读数里连屏上那个窗口都没有：App 卡住了
         rig.windows.shownReads.withLock { $0 = 0 }
-        for _ in 0..<(Desk.unresolvedTries + 3) { await rig.followNewWindows() }
-        #expect(rig.windows.shownReads.withLock { $0 } == Desk.unresolvedTries)
+        for _ in 0..<20 {   // 卡 10 秒，每拍 0.5 秒
+            await rig.followNewWindows()
+            rig.timeline.advance(0.5)
+        }
+        #expect(rig.windows.shownReads.withLock { $0 } <= 5)
         #expect(rig.desk.state.placed?.window == wechat)
+        rig.windows.setStandard(wechat.key, true)
+        rig.timeline.advance(Desk.maxReadBackoff)
+        await rig.followNewWindows()
+        #expect(rig.desk.state.placed?.window == viewer)
+    }
+
+    @Test("在手机上关跟上来的窗口、还没关上时又点了张卡片却没放成：关上后不跳回原来那个，用户已经选了别的")
+    func failedPickAfterCloseForgetsTrail() async throws {
+        let rig = try Rig()
+        await rig.wechatPlaced()
+        rig.windows.add(viewer.key, frame: viewerHome, info: viewer)
+        await rig.followNewWindows()
+        rig.windows.onClose(viewer.key, .stalls)
+        rig.windows.vanish(viewer.key, at: rig.timeline.now + 2)   // 按了关闭，2 秒后才关上
+        rig.windows.vanish(finder.key)
+        rig.desk.closePlaced(window: viewer.key.id)
+        rig.desk.pull(finder)   // 点到刚关掉的卡片
+        await rig.desk.idle()
+        #expect(rig.windows.window(viewer.key) == nil)
+        #expect(rig.desk.state.placed == nil)
     }
 
     @Test("同一个 App 在别的桌面空间开着几个窗口：接着放它的窗口时一次问完收没收起来，不逐个问")
