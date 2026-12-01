@@ -97,7 +97,7 @@ public struct ScreenFit: Hashable, Sendable, CustomStringConvertible {
         let all = stride(from: Self.minPhoneWidth, through: maxWidth, by: Self.step)
         let standard = all.first { (Double($0) * ratio).rounded() >= Double(Self.minLongSide) } ?? maxWidth
         baseWidth = (chosen ?? standard).clamped(to: standard...maxWidth)
-        widths = Array(stride(from: baseWidth, through: maxWidth, by: Self.step))
+        widths = Self.ladder(from: baseWidth, through: maxWidth)
     }
 
     /// 别的屏：width 是想要的基准宽度（nil 就取门槛里最窄的一档），不够 2 倍门槛就加宽到够；最宽到基准的 2 倍，不超过像素上限。
@@ -112,11 +112,20 @@ public struct ScreenFit: Hashable, Sendable, CustomStringConvertible {
         let (minWidth, minHeight) = orientation == .portrait ? (Self.minShortSide, Self.minLongSide) : (Self.minLongSide, Self.minShortSide)
         let threshold = max(minWidth, Int(((Double(minHeight) - 0.5) / ratio).rounded(.up)))
         let standard = min(max(wanted ?? threshold, threshold), limit)
-        // 最宽能选到默认的最宽一档（每 10 点一档从默认数上去的最后一档）
-        let top = standard + (min(standard * 2, limit) - standard) / Self.step * Self.step
+        // 最宽能选到默认的最宽一档
+        let top = Self.ladder(from: standard, through: min(standard * 2, limit)).last ?? standard
         let base = (chosen ?? standard).clamped(to: standard...top)
         baseWidth = base
-        widths = Array(stride(from: base, through: min(base * 2, limit), by: Self.step))
+        widths = Self.ladder(from: base, through: min(base * 2, limit))
+    }
+
+    /// 登记的档位：从 from 起每 10 点一档，到 through 为止。恰好是另一档 2 倍少 1 点的那档不登记：
+    /// 有它时系统照样列出那一档的 2 倍模式，却标成不能当桌面用，切过去报 CGError 1001，屏停在 1 倍的最宽一档、字小得没法看
+    /// （12-01 实测 iPad 第 9 代横屏：基准 871 配 1741 切不过去；配 1740、1742、1736、1731 都正常，配 1741×1305 也不行）
+    static func ladder(from: Int, through: Int) -> [Int] {
+        let widths = Array(stride(from: from, through: through, by: step))
+        let all = Set(widths)
+        return widths.filter { $0.isMultiple(of: 2) || !all.contains(($0 + 1) / 2) }
     }
 
     /// 这一档的逻辑尺寸（点）

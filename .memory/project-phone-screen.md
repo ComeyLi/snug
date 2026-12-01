@@ -43,6 +43,7 @@ metadata:
 - 窗口实验法（草稿区不持久，要用再写）：自己写个最小宽度 1060 的测试 App（Info.plist + swiftc，用分布式通知遥控 orderOut / 最小化 / 隐藏 / 重建）；后台启动、没激活过的 App 窗口不显示，起的时候激活一次、再把焦点还回去；实验屏用身份 999000001、切档照 Snug 用短命子进程。端到端：开发版 `--preview-screens`，资源库的行用辅助功能 AXPress，底部小横条是图片，只能按坐标点（点前查修饰键）
 - 系统按「这组屏幕」记每个窗口的位置和大小，换排布时套回来，没放上屏的窗口也可能被改大小（11-18）
 - 每个新身份第一次上线多一份 ICC，测完列给主人清
+- **跑 `--probe-screens` 前先看 Snug.log 有没有远程会话**：12-01 主人用 iPad 连着 UU 时我建了三块实验屏，系统按「这组屏幕」把他的屏拨到 3482×2612，约 1 秒后 UU 断开（疑似被打断，没确认是不是主人自己断的）。有会话就等结束再测
 
 **ColorSync**：每块屏用固定身份（`ScreenConfig.serials`，新屏从 `AppConfig.serialBase` 起），实验屏用 999_000_001 起。colorsyncd 占 CPU 时先数 `/Library/ColorSync/Profiles/Displays/` 下 Snug 的 ICC 有没有变多。删 `.icc` 只给清单和命令，主人自己 sudo
 
