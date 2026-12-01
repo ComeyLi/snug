@@ -337,4 +337,62 @@ struct DeskFollowTests {
         await panel.followNewWindows()
         #expect(panel.desk.state.placed?.window == wechat)
     }
+
+    @Test("微信卡住（辅助功能什么都不给）时有没见过的窗口：问几拍就不再问，不每拍都等辅助功能的超时")
+    func hungAppBacksOff() async throws {
+        let rig = try Rig()
+        await rig.wechatPlaced()
+        rig.windows.add(viewer.key, frame: viewerHome, info: viewer)
+        rig.windows.setStandard(wechat.key, false)   // 读数里连屏上那个窗口都没有：App 卡住了
+        rig.windows.shownReads.withLock { $0 = 0 }
+        for _ in 0..<(Desk.unresolvedTries + 3) { await rig.followNewWindows() }
+        #expect(rig.windows.shownReads.withLock { $0 } == Desk.unresolvedTries)
+        #expect(rig.desk.state.placed?.window == wechat)
+    }
+
+    @Test("同一个 App 在别的桌面空间开着几个窗口：接着放它的窗口时一次问完收没收起来，不逐个问")
+    func carriedSeenAsksOnce() async throws {
+        let rig = try Rig()
+        let other = WindowInfo(key: WindowKey(pid: 30, id: 43), app: "微信", bundleID: "com.tencent.xinWeChat", title: "文件传输助手")
+        rig.windows.add(history.key, frame: historyHome, info: history)
+        rig.windows.add(other.key, frame: historyHome, info: other)
+        await rig.wechatPlaced()
+        rig.windows.hide(history.key)
+        rig.windows.hide(other.key)
+        await rig.followNewWindows()
+        rig.windows.add(viewer.key, frame: viewerHome, info: viewer)
+        rig.windows.singleWithdrawnAsks.withLock { $0 = 0 }
+        await rig.followNewWindows()
+        #expect(rig.desk.state.placed?.window == viewer)
+        #expect(rig.windows.singleWithdrawnAsks.withLock { $0 } == 0)
+        rig.windows.unhide(history.key)
+        rig.windows.unhide(other.key)
+        await rig.followNewWindows()
+        #expect(rig.desk.state.placed?.window == viewer)
+    }
+
+    @Test("跟上之后又点了它自己（搜索页里点屏上那个窗口）：足迹留着，关了照样回到原来那个")
+    func repickKeepsTrail() async throws {
+        let rig = try Rig()
+        await rig.wechatPlaced()
+        rig.windows.add(viewer.key, frame: viewerHome, info: viewer)
+        await rig.followNewWindows()
+        rig.desk.showList()
+        await rig.pull(viewer)
+        await rig.vanishPlaced(viewer)
+        #expect(rig.desk.state.placed?.window == wechat)
+    }
+
+    @Test("跟上之后点了一张刚关掉的卡片（没放成）：足迹留着，跟上来的窗口关了照样回去")
+    func failedPickKeepsTrail() async throws {
+        let rig = try Rig()
+        await rig.wechatPlaced()
+        rig.windows.add(viewer.key, frame: viewerHome, info: viewer)
+        await rig.followNewWindows()
+        rig.windows.vanish(finder.key)
+        await rig.pull(finder)
+        #expect(rig.desk.state.placed?.window == viewer)
+        await rig.vanishPlaced(viewer)
+        #expect(rig.desk.state.placed?.window == wechat)
+    }
 }

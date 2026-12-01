@@ -247,7 +247,6 @@ public final class Desk {
     /// 「要存储吗」放上来的，足迹由调用方管；别的放法（用户自己选了窗口、别的事弹出的对话框）足迹清空
     func place(_ window: WindowInfo, zoom: Bool = true, from handover: Handover? = nil, keepTrail: Bool = false) async {
         guard behavior.touch else { return await bring(window, from: handover) }
-        if !keepTrail { forgetTrail() }
         let started = timeline.now
         guard let display = readyDisplay(for: "放 \(window.label)") else {
             state.notice = .screenNotReady
@@ -260,6 +259,8 @@ public final class Desk {
         guard let look = await clearScreen(for: window),
               var next = await recordPlacement(window, look: look, zoom: zoom, from: handover),
               let got = await land(&next) else { return }
+        // 放成了才清足迹：点了屏上那个窗口自己、点到刚关掉的卡片、App 卡住没放成，跟上来的窗口还在屏上，回去的路得留着
+        if !keepTrail { forgetTrail() }
         await noteSeenAfterPlacing()
         let was = look.fullScreen ? "（原来全屏）" : look.minimized ? "（原来最小化）" : ""
         let took = String(format: "%.1f", timeline.now - started)
@@ -789,20 +790,14 @@ public final class Desk {
     /// 屏上窗口的 App 新开出来的窗口：没见过的标准窗口，claimed 里的除外（别的屏上放着的、电脑屏挪过来的）。
     /// 见过的一直算见过：换到别的桌面空间、最小化后又回来的不算新开的；只有真关了、被 App 收起来了才忘掉，
     /// 再出现（看下一张图时重用的看图窗口）算新开的。每拍先问窗口服务器（App 卡住也不慢），有没见过的才问辅助功能
-    /// 是不是标准窗口：App 卡住时辅助功能一次最多等 1 秒，不能每拍都等。
-    /// 露着资源库、在问用户时只记不跟：用户在干别的。辅助功能的读数里没有屏上那个窗口本身（App 一时没响应、什么都没给），
-    /// 这次不算，下一拍再看
+    /// 是不是标准窗口。辅助功能没给出它（刚开出来 App 正忙，或是面板），或者读数里连屏上那个窗口都没有（App 卡住了，
+    /// 一次要等 1 秒的超时），都算这一拍没问出来：连着 unresolvedTries 拍问不出来就记成见过的，不再每拍等。
+    /// 露着资源库、在问用户时只记不跟：用户在干别的
     func newWindowToFollow(claimed: Set<WindowKey>) async -> WindowInfo? {
         guard watchesNewWindows, screens.display(id) != nil, var p = placement else { return nil }
         let pid = p.window.key.pid
         let onScreen = Set(await windows.frames(of: pid).keys)
-        for key in p.lastShown.subtracting(onScreen) where key != p.window.key {
-            if await !windows.exists(key) {
-                p.seen.remove(key)
-            } else if await windows.withdrawn(key) {
-                p.seen.remove(key)
-            }
-        }
+        p.seen.subtract(await closedOrWithdrawn(p.lastShown.subtracting(onScreen).subtracting([p.window.key])))
         p.lastShown = onScreen
         let unseen = onScreen.subtracting(p.seen).subtracting(claimed)
         guard !unseen.isEmpty, !state.listVisible, !p.asking else {
@@ -813,18 +808,15 @@ public final class Desk {
         }
         let shown = await windows.shownWindows(of: pid)
         guard placement?.window.key == p.window.key else { return nil }
-        guard shown.contains(where: { $0.key == p.window.key }) else {
-            placement = p
-            return nil
-        }
-        // 辅助功能没给出的先不记成见过的，下一拍再问；连着几拍都不给的是面板、浮窗，记下不再问
-        let missed = unseen.subtracting(shown.map(\.key))
+        let answered = shown.contains { $0.key == p.window.key }
+        let missed = answered ? unseen.subtracting(shown.map(\.key)) : unseen
         p.unresolved = missed.reduce(into: [:]) { tries, key in tries[key] = (p.unresolved[key] ?? 0) + 1 }
         let givenUp = Set(p.unresolved.filter { $0.value >= Self.unresolvedTries }.keys)
         p.seen.formUnion(onScreen.subtracting(missed).union(givenUp))
         placement = p
+        if !givenUp.isEmpty { Log.info("\(p.window.app) 有 \(givenUp.count) 个窗口连着 \(Self.unresolvedTries) 拍辅助功能都没给出（面板，或 App 卡住），不再问") }
         // 问辅助功能时用户可能点了别的（还原、调字号）：让给它
-        guard state.work == nil, !state.listVisible else { return nil }
+        guard answered, state.work == nil, !state.listVisible else { return nil }
         return shown.first { unseen.contains($0.key) }
     }
 
@@ -832,11 +824,17 @@ public final class Desk {
     /// 真关了、被 App 收起来了的去掉，再出现算新开的。换了个 App 从头记
     private func carriedSeen(of pid: Int32, besides shown: Set<WindowKey>) async -> Set<WindowKey> {
         guard let carried = seenApp, carried.pid == pid else { return [] }
-        var kept: Set<WindowKey> = []
-        for key in carried.windows.subtracting(shown) where await windows.exists(key) {
-            if await !windows.withdrawn(key) { kept.insert(key) }
-        }
-        return kept
+        let offscreen = carried.windows.subtracting(shown)
+        return offscreen.subtracting(await closedOrWithdrawn(offscreen))
+    }
+
+    /// 这几个窗口里真关了的、被 App 收起来了的。收没收起来一次问完（见 WindowControl.withdrawn(among:)）：
+    /// 逐个问的话，在别的桌面空间的窗口每个都要整遍试一次远程令牌
+    private func closedOrWithdrawn(_ keys: Set<WindowKey>) async -> Set<WindowKey> {
+        guard !keys.isEmpty else { return [] }
+        var closed: Set<WindowKey> = []
+        for key in keys where await !windows.exists(key) { closed.insert(key) }
+        return closed.union(await windows.withdrawn(among: keys.subtracting(closed)))
     }
 
     /// 放好以后把它的 App 此刻在屏上的窗口都记成见过的：放的途中 Snug 自己退出全屏、换了桌面空间，
