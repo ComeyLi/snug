@@ -97,6 +97,9 @@ public final class Desk {
     static let replaceWait: TimeInterval = 10
     /// 放着的窗口没显示，隔这么久再看一次才算不在屏上：比进出全屏时窗口服务器报它没显示的那段长（实测最长 0.6 秒）
     static let unshownConfirm: TimeInterval = 1
+    /// 窗口服务器报出了没见过的窗口、辅助功能却没把它当标准窗口给出：连着这么多拍（每拍 0.5 秒）都这样才算面板、浮窗，
+    /// 记成见过的不再问。刚开出来的窗口 App 正忙（看图窗口在载图）时辅助功能会一时给不出
+    static let unresolvedTries = 4
 
     let id: ScreenID
     var behavior: ScreenBehavior {
@@ -127,8 +130,12 @@ public final class Desk {
         didSet {
             state.placed = placement.map { Placed(window: $0.window, zoom: $0.record.zoom) }
             if placement?.window.key != oldValue?.window.key { state.closeButton = nil }
+            if let p = placement { seenApp = (p.window.key.pid, p.seen) }
         }
     }
+    /// 最近放上来的那个 App 见过的窗口：同一个 App 的窗口接着放上来（跟上新窗口、沿足迹退回）时带过去，
+    /// 在别的桌面空间里的窗口不会因为换了个放着的窗口就被忘掉、换回来时被当成新开的
+    private var seenApp: (pid: Int32, windows: Set<WindowKey>)?
     /// 发过几个号、排着没做的号、正在做的事（见 Ticket）
     private var issued = 0
     private var queued: [(ticket: Ticket, work: Work)] = []
@@ -236,11 +243,11 @@ public final class Desk {
     }
 
     /// zoom 为 false：放的是在问用户的窗口（对话框、挂着 sheet 的文档），不调字号，按键会被对话框挡下。
-    /// handover：从别的屏转过来（见 DeskSet.pull）。keepTrail：跟上新窗口、沿足迹退回时放的，足迹由调用方管；
-    /// 别的放法是用户自己选了窗口，足迹清空（在问用户的窗口是插进来的，不动足迹）
+    /// handover：从别的屏转过来（见 DeskSet.pull）。keepTrail：跟上新窗口、沿足迹退回、在手机上关跟上来的窗口时问
+    /// 「要存储吗」放上来的，足迹由调用方管；别的放法（用户自己选了窗口、别的事弹出的对话框）足迹清空
     func place(_ window: WindowInfo, zoom: Bool = true, from handover: Handover? = nil, keepTrail: Bool = false) async {
         guard behavior.touch else { return await bring(window, from: handover) }
-        if zoom, !keepTrail { forgetTrail() }
+        if !keepTrail { forgetTrail() }
         let started = timeline.now
         guard let display = readyDisplay(for: "放 \(window.label)") else {
             state.notice = .screenNotReady
@@ -296,7 +303,8 @@ public final class Desk {
         let record = inherited ?? owed?.record ?? PlacedRecord(
             window: window.key, app: window.app, label: window.label, original: env.originalFrame(look.frame),
             wasFullScreen: look.fullScreen, wasMinimized: look.minimized, bundleID: window.bundleID, title: window.title)
-        var next = Placement(window: window, record: record, width: screenFit.baseWidth, known: known, seen: known.union([window.key]), asking: !zoom)
+        let seen = await carriedSeen(of: window.key.pid, besides: known.union([window.key])).union(known).union([window.key])
+        var next = Placement(window: window, record: record, width: screenFit.baseWidth, known: known, seen: seen, asking: !zoom)
         guard write(next.record) else {
             state.notice = .recordUnwritable
             return nil
@@ -799,6 +807,7 @@ public final class Desk {
         let unseen = onScreen.subtracting(p.seen).subtracting(claimed)
         guard !unseen.isEmpty, !state.listVisible, !p.asking else {
             p.seen.formUnion(onScreen)
+            p.unresolved = [:]
             placement = p
             return nil
         }
@@ -808,11 +817,26 @@ public final class Desk {
             placement = p
             return nil
         }
-        p.seen.formUnion(onScreen)
+        // 辅助功能没给出的先不记成见过的，下一拍再问；连着几拍都不给的是面板、浮窗，记下不再问
+        let missed = unseen.subtracting(shown.map(\.key))
+        p.unresolved = missed.reduce(into: [:]) { tries, key in tries[key] = (p.unresolved[key] ?? 0) + 1 }
+        let givenUp = Set(p.unresolved.filter { $0.value >= Self.unresolvedTries }.keys)
+        p.seen.formUnion(onScreen.subtracting(missed).union(givenUp))
         placement = p
         // 问辅助功能时用户可能点了别的（还原、调字号）：让给它
         guard state.work == nil, !state.listVisible else { return nil }
         return shown.first { unseen.contains($0.key) }
+    }
+
+    /// 接着放同一个 App 的窗口时带过去的见过的窗口：还在的（在别的桌面空间、最小化的）留着，
+    /// 真关了、被 App 收起来了的去掉，再出现算新开的。换了个 App 从头记
+    private func carriedSeen(of pid: Int32, besides shown: Set<WindowKey>) async -> Set<WindowKey> {
+        guard let carried = seenApp, carried.pid == pid else { return [] }
+        var kept: Set<WindowKey> = []
+        for key in carried.windows.subtracting(shown) where await windows.exists(key) {
+            if await !windows.withdrawn(key) { kept.insert(key) }
+        }
+        return kept
     }
 
     /// 放好以后把它的 App 此刻在屏上的窗口都记成见过的：放的途中 Snug 自己退出全屏、换了桌面空间，
@@ -964,6 +988,8 @@ private struct Placement {
     var seen: Set<WindowKey> = []
     /// 它的 App 上一拍在屏上的窗口（问窗口服务器）：刚从屏上消失的，看是真关了还是只是换了桌面空间
     var lastShown: Set<WindowKey> = []
+    /// 窗口服务器报了、辅助功能还没给出的窗口，各问过几拍（见 Desk.unresolvedTries）
+    var unresolved: [WindowKey: Int] = [:]
     /// 在问用户的窗口（挂着「要存储吗」）：不调字号，也不拦它的关闭按钮
     var asking = false
 }

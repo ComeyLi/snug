@@ -175,6 +175,8 @@ final class FakeWindows: WindowControl {
         var goneAt: TimeInterval?
         /// 列表、捕获新窗口时报出来的样子
         var info: WindowInfo?
+        /// 辅助功能不把它当标准窗口给出（面板、浮窗，或刚开出来 App 还没响应）：窗口服务器照样报它在屏上
+        var nonStandard = false
     }
 
     let journal: Journal
@@ -289,6 +291,8 @@ final class FakeWindows: WindowControl {
         Array(Set(state.withLock { $0 }.compactMap { $0.value.info?.bundleID == bundleID ? $0.key.pid : nil })).sorted()
     }
     func setFrame(_ key: WindowKey, _ frame: CGRect) { state.withLock { $0[key]?.frame = frame } }
+    /// 辅助功能给不给出它这个标准窗口（见 Window.nonStandard）
+    func setStandard(_ key: WindowKey, _ on: Bool) { state.withLock { $0[key]?.nonStandard = !on } }
 
     private var mark: String {
         guard let ledger else { return "" }
@@ -313,7 +317,7 @@ final class FakeWindows: WindowControl {
     }
 
     func shownWindows(of pid: Int32) async -> [WindowInfo] {
-        state.withLock { $0 }.filter { $0.key.pid == pid && shown($0.value) }
+        state.withLock { $0 }.filter { $0.key.pid == pid && shown($0.value) && !$0.value.nonStandard }
             .sorted { $0.key.id < $1.key.id }.map { info($0.key, $0.value) }
     }
 

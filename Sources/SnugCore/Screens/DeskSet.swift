@@ -400,7 +400,6 @@ public final class DeskSet {
         state.closing.insert(window.key)
         lane.run {
             if let desk = self.holder(of: window.key) {
-                if !returning { desk.trail = [] }
                 guard await desk.returnToOriginal(restoringState: false) else {
                     Log.warn("\(window.label) 放不回去，先不关")
                     self.state.closing.remove(window.key)
@@ -533,7 +532,7 @@ public final class DeskSet {
                 guard await self.windows.exists(window.key) else { return true }
                 guard await !self.windows.isShown(window.key) else { return false }
                 return hides ? true : await self.windows.withdrawn(window.key)
-            }, ask: self.asking(on: id))
+            }, ask: self.asking(on: id, keepTrail: returning))
             guard !Task.isCancelled else { return }
             switch answer {
             case .done:
@@ -548,20 +547,21 @@ public final class DeskSet {
         }
     }
 
-    /// App 在问用户：把问的那个窗口放上发起的那块屏，在手机上就能答
-    private func asking(on id: ScreenID) -> (WindowInfo) async -> Void {
+    /// App 在问用户：把问的那个窗口放上发起的那块屏，在手机上就能答。keepTrail：在手机上关跟上来的窗口时问的，
+    /// 答完关上还要沿足迹退回；别的事（退出、在资源库里关）问的，足迹清空
+    private func asking(on id: ScreenID, keepTrail: Bool = false) -> (WindowInfo) async -> Void {
         { [self] window in
             Log.info("\(window.app) 在问，把 \(window.label) 放上屏（\(id)）")
-            await placeAsking(window, on: id)
+            await placeAsking(window, on: id, keepTrail: keepTrail)
         }
     }
 
     /// 排进队里再放，轮到它时才显示「正在打开」
-    private func placeAsking(_ window: WindowInfo, on id: ScreenID) async {
+    private func placeAsking(_ window: WindowInfo, on id: ScreenID, keepTrail: Bool) async {
         guard !Task.isCancelled else { return }
         await lane.run {
             guard let desk = self.desks[id] else { return }
-            await desk.perform(.placing(window)) { await self.place(window, on: desk, zoom: false) }
+            await desk.perform(.placing(window)) { await self.place(window, on: desk, zoom: false, keepTrail: keepTrail) }
         }.value
     }
 

@@ -268,4 +268,73 @@ struct DeskFollowTests {
         await rig.followNewWindows()
         #expect(rig.desk.state.placed?.window == viewer)
     }
+
+    @Test("跟上、退回之后，原来在别的桌面空间的窗口换回来：照样不算新开的")
+    func spaceSwitchSurvivesFollow() async throws {
+        let rig = try Rig()
+        rig.windows.add(history.key, frame: historyHome, info: history)
+        await rig.wechatPlaced()
+        rig.windows.hide(history.key)   // 换到了别的桌面空间
+        await rig.followNewWindows()
+        rig.windows.add(viewer.key, frame: viewerHome, info: viewer)
+        await rig.followNewWindows()
+        await rig.vanishPlaced(viewer)
+        #expect(rig.desk.state.placed?.window == wechat)
+        rig.windows.unhide(history.key)
+        await rig.followNewWindows()
+        #expect(rig.desk.state.placed?.window == wechat)
+    }
+
+    @Test("别的 App 关窗口时问「要存储吗」放上屏，答完：留在资源库，不顺着足迹跳回去")
+    func unrelatedAskingClearsTrail() async throws {
+        let rig = try Rig()
+        await rig.wechatPlaced()
+        rig.windows.add(viewer.key, frame: viewerHome, info: viewer)
+        await rig.followNewWindows()
+        rig.windows.onClose(finder.key, .asks(after: 1, save: true))
+        rig.desk.close(finder)
+        await rig.desk.idle()
+        rig.desk.verifyPlacement()
+        await rig.desk.idle()
+        #expect(rig.windows.window(finder.key) == nil)
+        #expect(rig.desk.state.placed == nil)
+    }
+
+    @Test("在资源库里关跟上来的窗口、问了「要存储吗」：答完留在资源库")
+    func libraryCloseWithPromptStaysInLibrary() async throws {
+        let rig = try Rig()
+        await rig.wechatPlaced()
+        rig.windows.add(viewer.key, frame: viewerHome, info: viewer)
+        await rig.followNewWindows()
+        rig.windows.onClose(viewer.key, .asks(after: 1, save: true))
+        rig.desk.showList()
+        rig.desk.close(viewer)
+        await rig.desk.idle()
+        rig.desk.verifyPlacement()
+        await rig.desk.idle()
+        #expect(rig.windows.window(viewer.key) == nil)
+        #expect(rig.desk.state.placed == nil)
+    }
+
+    @Test("新窗口刚开出来辅助功能一时没给出：下一拍给出了照样跟上；一直不给的（面板）几拍后不再问")
+    func newWindowResolvedLater() async throws {
+        let rig = try Rig()
+        await rig.wechatPlaced()
+        rig.windows.add(viewer.key, frame: viewerHome, info: viewer)
+        rig.windows.setStandard(viewer.key, false)
+        await rig.followNewWindows()
+        #expect(rig.desk.state.placed?.window == wechat)
+        rig.windows.setStandard(viewer.key, true)
+        await rig.followNewWindows()
+        #expect(rig.desk.state.placed?.window == viewer)
+
+        let panel = try Rig()
+        await panel.wechatPlaced()
+        panel.windows.add(history.key, frame: historyHome, info: history)
+        panel.windows.setStandard(history.key, false)
+        for _ in 0..<Desk.unresolvedTries { await panel.followNewWindows() }
+        panel.windows.setStandard(history.key, true)
+        await panel.followNewWindows()
+        #expect(panel.desk.state.placed?.window == wechat)
+    }
 }
