@@ -140,7 +140,7 @@ struct DeviceCatalogTests {
         }
     }
 
-    @Test("user 为 iPhone Duo 分别配置内外屏，内屏按原生比例建屏并保留触屏")
+    @Test("iPhone Duo 内外屏分别配置：内屏按原生比例建屏（横置最清晰一档 2670 × 1878），外屏照常扣工具栏，两块都是触屏")
     func iPhoneDuoScreens() throws {
         // Given 已保存的内屏配置、机型库里的外屏，以及电脑模式中实测可铺满的分辨率。
         let catalog = try DeviceCatalog(contentsOf: Self.bundled)
