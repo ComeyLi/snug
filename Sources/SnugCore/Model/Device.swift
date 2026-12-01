@@ -55,12 +55,15 @@ public struct DeviceScreen: Codable, Hashable, Sendable {
     public var points: Int?
     /// 有刘海的 MacBook：刘海那一条的高度（点），横屏时扣掉
     public var notch: Int?
+    /// 手机屏按原生比例建屏，跳过远控工具栏避让。旧配置和未标记的机型沿用默认避让。
+    public var usesNativeAspectRatio: Bool?
 
-    public init(width: Int, height: Int, points: Int? = nil, notch: Int? = nil) {
+    public init(width: Int, height: Int, points: Int? = nil, notch: Int? = nil, usesNativeAspectRatio: Bool? = nil) {
         self.width = width
         self.height = height
         self.points = points
         self.notch = notch
+        self.usesNativeAspectRatio = usesNativeAspectRatio
     }
 
     /// 能用来算比例：都是正数，短边在前

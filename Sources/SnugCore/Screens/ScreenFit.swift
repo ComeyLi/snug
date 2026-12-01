@@ -3,6 +3,7 @@
 // 建屏早于知道是哪家远控来连（常驻的主屏甚至不等远程），没法按家给，接别家时实测再调：
 // - 手机竖屏：UU 把画面等比缩放、居中铺在手机上，上下压掉 clientToolbarInset（17 Pro Max 上是 540×950，真机调出来的）
 // - 手机横屏：UU 的工具栏在右边压一条，左边（灵动岛那侧）压一条暗带，上下不压（V6，11-17 主人定扣左右）
+// - iPhone Duo 内屏：Issue #72 中按原生比例可铺满，机型库标记后跳过工具栏避让
 // - 平板：UU 铺满、不压，横竖都不扣（V6）
 // - 电脑：UU 全屏时等比缩小、四周留黑边，不挡东西；有刘海的 MacBook 扣掉顶上那一条，画面正好一像素对一像素（V6）
 // 宽度：平时用基准宽度。2 倍高清的门槛按屏自己的方向算，长边 ≥ 800、短边 ≥ 525 点（V4）；
@@ -64,13 +65,16 @@ public struct ScreenFit: Hashable, Sendable, CustomStringConvertible {
     /// （ScreenResolution 的范围就取自这里）；电脑不认
     public init(device: DeviceScreen, kind: DeviceKind, orientation: Orientation, width chosen: Int? = nil) {
         let short = Double(device.width), long = Double(device.height)
+        let avoidsToolbar = device.usesNativeAspectRatio != true
         switch (kind, orientation) {
         case (.phone, .portrait):
             let points = device.points.map(Double.init) ?? Self.assumedPhonePoints
-            self.init(ratio: long / short - 2 * Self.clientToolbarInset / points, chosen: chosen)
+            let insets = avoidsToolbar ? 2 * Self.clientToolbarInset : 0
+            self.init(ratio: long / short - insets / points, chosen: chosen)
         case (.phone, .landscape):
             let points = device.points.map(Double.init) ?? Self.assumedPhonePoints
-            self.init(ratio: points / (long * points / short - Self.clientLandscapeInsets), orientation: .landscape, width: nil, chosen: chosen)
+            let insets = avoidsToolbar ? Self.clientLandscapeInsets : 0
+            self.init(ratio: points / (long * points / short - insets), orientation: .landscape, width: nil, chosen: chosen)
         case (.tablet, _):
             let points = device.points.map(Double.init) ?? Self.assumedTabletPoints
             let across = orientation == .portrait ? points : long * points / short
