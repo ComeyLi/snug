@@ -807,8 +807,11 @@ public final class Desk {
         p.lastShown = onScreen
         let unseen = onScreen.subtracting(p.seen).subtracting(claimed)
         guard !unseen.isEmpty, !state.listVisible, !p.asking else {
+            // 没有要问的了（没见过的关了、露着资源库）：上次没应答的退避也清掉，App 缓过来后的新窗口不用等满
             p.seen.formUnion(onScreen)
             p.unresolved = [:]
+            p.readBackoff = 0
+            p.readRetryAt = 0
             placement = p
             return nil
         }

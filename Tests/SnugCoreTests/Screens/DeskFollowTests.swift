@@ -357,6 +357,25 @@ struct DeskFollowTests {
         #expect(rig.desk.state.placed?.window == viewer)
     }
 
+    @Test("卡住时退避到 8 秒，那个没见过的窗口关了、App 缓过来：退避清零，下一个新窗口马上跟上")
+    func backoffResetsWhenUnseenGone() async throws {
+        let rig = try Rig()
+        await rig.wechatPlaced()
+        let flash = WindowInfo(key: WindowKey(pid: 30, id: 44), app: "微信", bundleID: "com.tencent.xinWeChat", title: "加载中")
+        rig.windows.add(flash.key, frame: viewerHome, info: flash)
+        rig.windows.setStandard(wechat.key, false)
+        for wait in [1.0, 2, 4, 0] {   // 每次等到该再问的时候：退避 1 → 2 → 4 → 8 秒
+            await rig.followNewWindows()
+            rig.timeline.advance(wait)
+        }
+        rig.windows.vanish(flash.key)
+        rig.windows.setStandard(wechat.key, true)
+        await rig.followNewWindows()
+        rig.windows.add(viewer.key, frame: viewerHome, info: viewer)
+        await rig.followNewWindows()
+        #expect(rig.desk.state.placed?.window == viewer)
+    }
+
     @Test("在手机上关跟上来的窗口、还没关上时又点了张卡片却没放成：关上后不跳回原来那个，用户已经选了别的")
     func failedPickAfterCloseForgetsTrail() async throws {
         let rig = try Rig()
