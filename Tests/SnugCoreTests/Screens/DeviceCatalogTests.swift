@@ -140,6 +140,47 @@ struct DeviceCatalogTests {
         }
     }
 
+    @Test("iPhone Duo 内外屏分别配置：内屏按原生比例建屏（横置最清晰一档 2670 × 1878），外屏照常扣工具栏，两块都是触屏")
+    func iPhoneDuoScreens() throws {
+        // Given 已保存的内屏配置、机型库里的外屏，以及电脑模式中实测可铺满的分辨率。
+        let catalog = try DeviceCatalog(contentsOf: Self.bundled)
+        let saved = """
+        {"screens":[
+          {"id":"inner","name":"Duo 内屏","enabled":true,"orientation":"landscape","serials":[12],
+           "device":{"model":"Apple iPhone Duo 内屏","kind":"phone","screen":{"width":1878,"height":2670,"points":669}}}
+        ]}
+        """
+        var config = try JSONDecoder().decode(AppConfig.self, from: Data(saved.utf8))
+        var inner = try #require(config.screens.first)
+        let outer = DeviceChoice(try #require(catalog.model(id: "Apple iPhone Duo 外屏")))
+        let computer = DeviceChoice(model: nil, screen: DeviceScreen(width: 1878, height: 2670), kind: .computer)
+        let computerFit = ScreenPlan.fit(computer, .landscape)
+
+        // When 启动时更新旧机型数据，添加外屏，连接远控。
+        inner.device = catalog.resolve(inner.device)
+        inner.baseWidth = 1335
+        config.screens = [inner, ScreenConfig(id: ScreenID("outer"), orientation: .portrait,
+                                             device: outer, name: "Duo 外屏", serials: [13])]
+        let wishes = ScreenPlan.wishes(config: config, remote: true, trusted: true)
+        let innerFit = try #require(wishes.first).fit
+        let outerFit = try #require(wishes.last).fit
+
+        // Then 两块屏都保留触屏行为，横置内屏可输出 2670 × 1878，外屏仍按普通手机避让工具栏。
+        #expect(wishes.map(\.id) == config.screens.map(\.id))
+        #expect(wishes.map(\.behavior.touch) == [true, true])
+        #expect(innerFit.baseWidth == 1335)
+        let innerSize = innerFit.size(width: innerFit.baseWidth)
+        let computerSize = computerFit.size(width: computerFit.baseWidth)
+        #expect(computerSize == CGSize(width: 2670, height: 1878))
+        #expect(CGSize(width: 2 * innerSize.width, height: 2 * innerSize.height) == computerSize)
+        #expect(outerFit.size(width: outerFit.baseWidth) == CGSize(width: 760, height: 809))
+        #expect(ScreenResolution(device: inner.device, orientation: .landscape)?.sharpest == 1335)
+
+        // Then 竖置内屏也能输出原生分辨率。
+        let portrait = ScreenPlan.fit(inner.device, .portrait, width: 939)
+        #expect(portrait.size(width: portrait.baseWidth) == CGSize(width: 939, height: 1335))
+    }
+
     @Test("默认的那台（DeviceChoice.standard）就是机型库里的一条，数值一致")
     func standardIsInCatalog() throws {
         let c = try DeviceCatalog(contentsOf: Self.bundled)

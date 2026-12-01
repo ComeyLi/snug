@@ -49,7 +49,8 @@ public struct DeviceCatalog: Equatable, Sendable {
                 let models = try brand.models.map { entry in
                     guard entry.screen.count == 2 else { throw DeviceCatalogError("\(brand.name) \(entry.name)：screen 要写成 [短边, 长边]") }
                     let model = DeviceModel(brand: brand.name, name: entry.name, kind: kind,
-                                            screen: DeviceScreen(width: entry.screen[0], height: entry.screen[1], points: entry.points, notch: entry.notch))
+                                            screen: DeviceScreen(width: entry.screen[0], height: entry.screen[1], points: entry.points,
+                                                                 notch: entry.notch, usesNativeAspectRatio: entry.usesNativeAspectRatio))
                     guard model.screen.isValid else {
                         throw DeviceCatalogError("\(model.id)：分辨率要是正数、短边在前")
                     }
@@ -110,6 +111,7 @@ public struct DeviceCatalog: Equatable, Sendable {
     /// 文件的样子：{"phone": [品牌…], "tablet": [品牌…], "computer": [品牌…]}，
     /// 品牌是 {"name", "aliases"?, "models": [{"name", "legacyNames"?, "screen": [短边, 长边], "points"?, "notch"?, "year"}]}。
     /// legacyNames 是旧配置用过的型号名（不带品牌），year 只用于整理时排序
+    /// 手机条目可用 usesNativeAspectRatio 跳过工具栏避让
     private struct File: Decodable {
         struct Brand: Decodable {
             let name: String
@@ -123,6 +125,7 @@ public struct DeviceCatalog: Equatable, Sendable {
             let screen: [Int]
             let points: Int?
             let notch: Int?
+            let usesNativeAspectRatio: Bool?
         }
 
         let phone: [Brand]
