@@ -120,7 +120,7 @@ struct DeviceCatalogTests {
         #expect(c.search("ipad", in: [.tablet]).flatMap(\.models).count >= 20)
     }
 
-    @Test("随 App 发的机型库：每一条、每个方向（手机平板竖横、电脑横）、每一档都过 2 倍门槛、在像素上限里；登记的第一档不比上限小太多")
+    @Test("随 App 发的机型库：每一条、每个方向（手机平板竖横、电脑横）、每一档都过 2 倍门槛、在像素上限里，没有某一档 2 倍少 1 点的；登记的第一档不比上限小太多")
     func bundledFits() throws {
         let c = try DeviceCatalog(contentsOf: Self.bundled)
         for model in c.models {
@@ -133,6 +133,7 @@ struct DeviceCatalogTests {
                     #expect(max(size.width, size.height) >= 800 && min(size.width, size.height) >= 525, "\(label)")
                     #expect(size.width * 2 <= cap.width && size.height * 2 <= cap.height, "\(label)")
                 }
+                #expect(doubledLessOne(fit.widths).isEmpty, "\(model.id) \(orientation)")
                 // 第一档的 2 倍高至少是像素上限高的三分之一，不然屏不上线（实测 1120 / 3840 上线、1050 / 3840 不上线）
                 let first = try #require(fit.registrationOrder.first)
                 #expect(fit.size(width: first).height * 2 >= cap.height / 3, "\(model.id) \(orientation)")

@@ -85,6 +85,7 @@ struct ScreenFitTests {
                 let f = ScreenFit(ratio: r, orientation: orientation, width: wanted)
                 #expect(!f.widths.isEmpty)
                 #expect(f.widths.last! <= f.baseWidth * 2)
+                #expect(doubledLessOne(f.widths).isEmpty, "\(r) \(String(describing: wanted))")
                 for width in f.widths {
                     let size = f.size(width: width)
                     #expect(max(size.width, size.height) >= 800 && min(size.width, size.height) >= 525, "\(r) \(width)")
@@ -93,6 +94,19 @@ struct ScreenFitTests {
                 }
             }
         }
+    }
+
+    @Test("不登记某一档 2 倍少 1 点的宽度：iPad 第 9 代横屏基准 871，登记到 1731 为止、没有 1741（有 1741 时 871 的 2 倍列出却不能当桌面用，切过去报 1001）")
+    func skipsDoubledLessOne() {
+        let ipad9 = DeviceScreen(width: 1620, height: 2160, points: 810)
+        let fit = ScreenFit(device: ipad9, kind: .tablet, orientation: .landscape)
+        #expect(fit.size(width: fit.baseWidth) == CGSize(width: 871, height: 653))
+        #expect(fit.widths.last == 1731)
+        #expect(!fit.widths.contains(1741))
+        // 分辨率的范围跟着到 1731，存过 1741 的夹回 1731
+        let choice = DeviceChoice(model: nil, screen: ipad9, kind: .tablet)
+        #expect(ScreenResolution(device: choice, orientation: .landscape)?.range == 871...1731)
+        #expect(ScreenFit(device: ipad9, kind: .tablet, orientation: .landscape, width: 1741).baseWidth == 1731)
     }
 
     // 左右 82+72 点按 UU远程 的工具栏和暗带实测（ScreenFit.clientLandscapeInsets）
@@ -217,4 +231,9 @@ struct ScreenFitTests {
         let screen = CGRect(x: 1512, y: 0, width: 1080, height: 1900)
         #expect(TouchRegion(screen: screen) == TouchRegion(frame: screen, scale: 2))
     }
+}
+
+/// 恰好是另一档 2 倍少 1 点的宽度
+func doubledLessOne(_ widths: [Int]) -> [Int] {
+    widths.filter { width in widths.contains { 2 * $0 - 1 == width } }
 }
